@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+### Fixed
+
+- The dialog has no focus ring around its surface while the `<dialog>` itself has the focus. The platform gives it the focus where nothing in the dialog takes it, and one browser does where the controls are in a slot (two `el-button` in the footer of a dialog without a close button, in Safari on a phone). The browser drew its own ring around the whole surface then, in the colour of the system. The surface is no control; a control in the dialog keeps its ring, and a page that wants one around the surface writes it for the part (`::part(base):focus-visible`). ([#213](https://github.com/webtides/element-library/issues/213))
+
 ## [0.4.0] - 2026-11-27
 
 ### Fixed

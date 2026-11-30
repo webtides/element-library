@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+### Fixed
+
+- The drawer has no focus ring around its surface while the `<dialog>` itself has the focus, as the dialog. On a surface that lies against three edges of the screen the ring of the browser was a line in the colour of the system along the one edge that is free. ([#213](https://github.com/webtides/element-library/issues/213))
+
 ## [0.4.0] - 2026-11-27
 
 ### Fixed

@@ -864,4 +864,104 @@ describe('Feature | Dialog', () => {
             });
         });
     });
+
+    describe('while the dialog itself has the focus', () => {
+        // The platform gives the focus to the <dialog> where nothing in it takes it, and one
+        // browser does where the controls are in a slot. A dialog of text alone, opened with the
+        // keyboard, is that case here: the browser draws the ring of the keyboard then.
+        const wrappers = [];
+        afterEach(async () => {
+            for (const wrapper of wrappers.splice(0)) {
+                await wrapper.querySelector('el-dialog, el-drawer')?.hide();
+                wrapper.remove();
+            }
+        });
+        const opened = async (markup) => {
+            const wrapper = await fixture(`<div><button id="opener" type="button">Open</button>${markup}</div>`);
+            wrappers.push(wrapper);
+            await nextFrame();
+            const el = wrapper.querySelector('el-dialog, el-drawer');
+            const opener = wrapper.querySelector('#opener');
+            opener.addEventListener('click', () => el.show());
+            opener.focus();
+            await userEvent.keyboard('{Enter}');
+            await nextFrame();
+            await nextFrame();
+            return { el, dialog: el.shadowRoot.querySelector('dialog') };
+        };
+        /** A stylesheet of the page, which element-js adopts into the shadow root of what comes after it. */
+        const withPageStyle = async (css, run) => {
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync(css);
+            document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+            try {
+                await run();
+            } finally {
+                document.adoptedStyleSheets = document.adoptedStyleSheets.filter((other) => other !== sheet);
+            }
+        };
+        const textAlone = {
+            'a dialog': `<el-dialog label="Saved" no-header="true"><p>Your changes are saved.</p></el-dialog>`,
+            'a drawer': `<el-drawer label="Saved" no-header="true"><p>Your changes are saved.</p></el-drawer>`,
+        };
+
+        for (const [what, markup] of Object.entries(textAlone)) {
+            it(`draws no ring around the surface of ${what}`, async () => {
+                const { el, dialog } = await opened(markup);
+
+                // The focus is on the surface, and it is the focus of a keyboard.
+                expect(el.shadowRoot.activeElement).toBe(dialog);
+                expect(dialog.matches(':focus-visible')).toBe(true);
+                expect(getComputedStyle(dialog).outlineStyle).toBe('none');
+            });
+        }
+
+        it('leaves the ring of a control in the dialog: the close button, a button of the page', async () => {
+            const { el } = await opened(`
+                <el-dialog label="Delete the entry?">
+                    <p>This cannot be undone.</p>
+                    <el-button slot="footer" id="cancel">Cancel</el-button>
+                </el-dialog>
+            `);
+            const close = el.shadowRoot.querySelector('[part~="close-button"]');
+
+            expect(el.shadowRoot.activeElement).toBe(close);
+            expect(close.matches(':focus-visible')).toBe(true);
+            expect(getComputedStyle(close).outlineStyle).not.toBe('none');
+
+            await userEvent.keyboard('{Tab}');
+            const button = el.querySelector('#cancel').shadowRoot.querySelector('button');
+
+            expect(button.matches(':focus-visible')).toBe(true);
+            expect(getComputedStyle(button).outlineStyle).not.toBe('none');
+        });
+
+        it('has the ring a page gives the surface through its part', async () => {
+            await withPageStyle(
+                'el-dialog::part(base):focus-visible { outline: 3px solid rgb(200, 0, 0); outline-offset: -3px; }',
+                async () => {
+                    const { dialog } = await opened(textAlone['a dialog']);
+
+                    expect(dialog.matches(':focus-visible')).toBe(true);
+                    expect(getComputedStyle(dialog).outline).toBe('rgb(200, 0, 0) solid 3px');
+                },
+            );
+        });
+
+        it('gets no ring from a rule of the page for everything that has the focus', async () => {
+            await withPageStyle(':focus-visible { outline: 2px solid rgb(0, 0, 200); }', async () => {
+                const { el, dialog } = await opened(`
+                    <el-dialog label="Saved"><p>Your changes are saved.</p></el-dialog>
+                `);
+                const close = el.shadowRoot.querySelector('[part~="close-button"]');
+
+                // The rule of the page is in the shadow root, and the button has its ring.
+                expect(getComputedStyle(close).outline).toBe('rgb(0, 0, 200) solid 2px');
+
+                dialog.focus();
+                expect(dialog.matches(':focus-visible')).toBe(true);
+                expect(getComputedStyle(dialog).outlineStyle).toBe('none');
+            });
+        });
+    });
 });

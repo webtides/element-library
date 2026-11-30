@@ -12,6 +12,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/) and this 
 
 ## Unreleased
 
+### dialog
+
+- Fixed: the dialog has no focus ring around its surface while the `<dialog>` itself has the focus. The platform gives it the focus where nothing in the dialog takes it, and one browser does where the controls are in a slot (two `el-button` in the footer of a dialog without a close button, in Safari on a phone). The browser drew its own ring around the whole surface then, in the colour of the system. The surface is no control; a control in the dialog keeps its ring, and a page that wants one around the surface writes it for the part (`::part(base):focus-visible`). ([#213](https://github.com/webtides/element-library/issues/213))
+
+### drawer
+
+- Fixed: the drawer has no focus ring around its surface while the `<dialog>` itself has the focus, as the dialog. On a surface that lies against three edges of the screen the ring of the browser was a line in the colour of the system along the one edge that is free. ([#213](https://github.com/webtides/element-library/issues/213))
+
 ### menu
 
 - Fixed: a menu with room on neither side of what it is opened at is whole in the viewport. A menu of ten entries, opened at a row in the middle of a phone that lies on its side or of a low window, is higher than the room below the row and higher than the room above it: it went to the side with more room and left the viewport there, so its first or its last entries could be reached by no finger and no pointer, and nothing scrolled, as the menu was lower than the viewport. It is pushed back into the viewport now and lies over what it was opened at, as the menu of the system does. That holds at its own button, at an element and at a point (`show()`, `showAt()`), at the left and the right of a button as well, and whenever the menu is placed again: when the page scrolls, when the viewport has another size, when its entries change. A menu that is higher than the viewport scrolls in its panel, from its first entry to its last, as before. ([#212](https://github.com/webtides/element-library/issues/212))

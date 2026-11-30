@@ -5,6 +5,7 @@ const css = String.raw;
  * `el-drawer` both are. The module has what the two share:
  *
  * - the paint of the surface from the tokens: background, text colour, shadow
+ * - no focus ring around the surface while the `<dialog>` itself has the focus
  * - the backdrop (`--el-dialog-overlay-background`)
  * - the way from closed to shown: the component adds the class `showing` to the dialog, and the
  *   opacity and the transform of the dialog go to their resting values in `--el-duration-md`
@@ -50,6 +51,17 @@ export default function modalStyle() {
             transition:
                 opacity var(--el-duration-md, 0s) var(--el-ease, ease),
                 transform var(--el-duration-md, 0s) var(--el-ease, ease);
+        }
+
+        /* The surface is no control: no key does anything on it. The platform gives it the focus
+           where nothing in the dialog takes it, and one browser does where the controls are in a
+           slot. The browser would draw its ring around all of the surface then, in the colour of
+           the system: on a surface that lies against the edges of the screen, a line along the
+           one edge that is free. Where the focus is in the dialog, the ring of the control that
+           has it says. A page that wants a ring here writes it for the part (::part(base)): a
+           rule of the page wins over this one. */
+        dialog:focus-visible {
+            outline: none;
         }
 
         /* Lay the box out only while open so the UA's \`dialog:not([open]) { display: none }\` still hides it. */

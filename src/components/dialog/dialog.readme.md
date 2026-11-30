@@ -141,6 +141,7 @@ On a touch screen (`@media (any-pointer: coarse)`) the close button is at least 
 - Opening calls `showModal()`, so focus is trapped, the rest of the page is `inert`, and focus is restored to the previously focused element on close.
 - The dialog is labelled by its title; with `no-header`, set `label` to provide the accessible name.
 - Initial focus honours the native `autofocus` attribute on a child. Listen for `dialog-initial-focus` and `preventDefault()` to manage focus yourself.
+- The surface has no focus ring. The platform gives the focus to the `<dialog>` itself where nothing in the dialog takes it, and one browser does where the controls are in a slot; the surface is no control, and a ring around all of it says nothing. A control in the dialog keeps its ring. A page that wants one around the surface writes it for the part: `el-dialog::part(base):focus-visible { outline: … }`.
 - `Escape` is routed through the cancelable `dialog-request-close` event so it can be blocked.
 - Both shipped themes collapse the open/close transition under `prefers-reduced-motion: reduce`.
 

@@ -157,6 +157,8 @@ When the drawer opens, the platform moves the focus into it: to the element in i
 
 The focus of the keyboard stays inside the drawer while it is open, and goes back to the element that had it when the drawer closes.
 
+The surface of the drawer has no focus ring. Where nothing in a drawer takes the focus, a drawer without a header and with text alone, the platform gives it to the surface itself, and one browser does where the controls are in a slot: the surface is no control, and the ring would be a line along its one free edge. A control in the drawer keeps its ring. A page that wants one around the surface writes it for the part: `el-drawer::part(base):focus-visible { outline: … }`.
+
 ## Scroll locking
 
 While a drawer is open the page does not scroll. The lock counts its holders, so a drawer and a dialog that are open at the same time work together. Hiding the scrollbar would make the page wider and move its content, so the lock pads the document by the width of the scrollbar it took away. Elements that are fixed to the right edge still move by that width; reserve the room for the scrollbar up front to avoid it:
