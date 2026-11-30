@@ -21,7 +21,9 @@ const LAYOUTS = ['auto', 'bar', 'rail', 'list'];
  * destinations once.
  *
  * A second group takes the destinations that have no room among the five of a bar (the
- * `secondary` slot, with `secondary-label` as its heading). A bar leaves it out.
+ * `secondary` slot, with `secondary-label` as its heading). A bar leaves it out, and has what is
+ * in the `more` slot as its last destination instead: "More", an `el-nav-item` that leads to
+ * those destinations or opens them (`opens`). A rail and a list leave that one out.
  *
  * In a region of an `el-app-frame` the surface reaches the edge of the screen, and the
  * destinations stay clear of the home indicator and the notch. Alone it keeps them clear itself.
@@ -34,6 +36,9 @@ const LAYOUTS = ['auto', 'bar', 'rail', 'list'];
  * @slot - The destinations: `el-nav-item` elements.
  * @slot secondary - A second group of destinations, below the first: the pages that have no room
  *   in a bar, which leaves them out.
+ * @slot more - What stands for the second group in a bar, as its last destination: "More", an
+ *   `el-nav-item` that leads to those pages or opens them. A rail and a list show the group, and
+ *   leave this out.
  * @slot end - The destinations at the lower end of a rail or a list: the settings, the account. A
  *   bar has no room for them, and leaves them out.
  *
@@ -176,7 +181,7 @@ export default class Nav extends TemplateElement {
                 aria-label="${this.label || null}"
             >
                 <div part="groups" class="groups">
-                    <div part="list" class="list" role="list"><slot></slot></div>
+                    <div part="list" class="list" role="list"><slot></slot><slot name="more" class="more"></slot></div>
                     <div part="secondary" class="secondary" ?hidden="${!hasSlotted(this, 'secondary')}">
                         <div
                             part="secondary-label"

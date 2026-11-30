@@ -3,9 +3,15 @@ import readme from './nav.readme.md?raw';
 import { define } from './nav.js';
 import { define as defineNavItem } from '../nav-item/nav-item.js';
 import { define as defineBadge } from '../badge/badge.js';
+import { define as defineDialog } from '../dialog/dialog.js';
+import { define as defineList } from '../list/list.js';
+import { define as defineListItem } from '../list-item/list-item.js';
 define();
 defineNavItem();
 defineBadge();
+defineDialog();
+defineList();
+defineListItem();
 
 // Icons of the stories: decorations, the destinations have their names. Each is a whole <svg>: a
 // part of one that is put in from another template would be no part of the drawing.
@@ -136,6 +142,16 @@ export const FiveDestinations = {
         `),
 };
 
+// What a page writes for "More": it opens its dialog when the entry is pressed, and tells the
+// entry whether the dialog is open.
+const moreStory = (node) => node.closest('.nav-more-story');
+const openTheRest = (event) => moreStory(event.target).querySelector('el-dialog').show();
+const sayExpanded = (expanded) => (event) => {
+    for (const entry of moreStory(event.target).querySelectorAll('el-nav-item[slot="more"]')) {
+        entry.expanded = expanded;
+    }
+};
+
 const settings =
     'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6M4 12h2M18 12h2M12 4v2M12 18v2M6.5 6.5l1.4 1.4M16.1 16.1l1.4 1.4M6.5 17.5l1.4-1.4M16.1 7.9l1.4-1.4';
 const account = 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M5 20a7 7 0 0 1 14 0';
@@ -239,6 +255,50 @@ export const ShortList = {
         },
     },
     render: () => html`<div style="height:16rem;width:16rem">${listOf()}</div>`,
+};
+
+const withMore = (attributes) => html`
+    <el-nav label="${attributes.label}" layout="${attributes.layout}" secondary-label="More">
+        <el-nav-item href="#inbox" current="true">${icon(icons.inbox)}Inbox</el-nav-item>
+        <el-nav-item href="#today">${icon(icons.today)}Today</el-nav-item>
+        <el-nav-item href="#upcoming">${icon(icons.upcoming)}Upcoming</el-nav-item>
+        <el-nav-item href="#done">${icon(icons.done)}Done</el-nav-item>
+        <el-nav-item slot="more" href="#nav-story-the-rest" opens="dialog" @nav-item-toggle="${openTheRest}"
+            >${icon(icons.more)}More</el-nav-item
+        >
+        <el-nav-item slot="secondary" href="#news">${icon(news)}What's new</el-nav-item>
+        <el-nav-item slot="secondary" href="#feedback">${icon(feedback)}Feedback</el-nav-item>
+    </el-nav>
+`;
+
+export const More = {
+    name: '"More": what stands for the second group in a bar',
+    parameters: {
+        controls: { disable: true },
+        docs: {
+            description: {
+                story: 'A bar leaves the second group out. What is in the `more` slot stands for it there, as the last destination: an `el-nav-item` with `opens="dialog"`. It is a button that fires `nav-item-toggle` when it is pressed; the page opens its dialog and sets `expanded` on the entry. A list and a rail show the group, and leave "More" out: the navigation at the right has the same destinations in its markup. The address of "More" is where it leads before the script has run, a list of the same pages in the page.',
+            },
+        },
+    },
+    render: () => html`
+        <div class="nav-more-story" style="display:flex;flex-wrap:wrap;gap:2rem;align-items:flex-end">
+            <div style="flex:0 1 390px;border:1px solid var(--el-color-border, currentColor)">
+                ${withMore({ label: 'Main', layout: 'bar' })}
+            </div>
+            <div style="height:20rem;width:16rem">${withMore({ label: 'Main, as a list', layout: 'list' })}</div>
+            <el-dialog label="More" @dialog-show="${sayExpanded(true)}" @dialog-hide="${sayExpanded(false)}">
+                <el-list label="More">
+                    <el-list-item href="#news">What's new</el-list-item>
+                    <el-list-item href="#feedback">Feedback</el-list-item>
+                </el-list>
+            </el-dialog>
+        </div>
+        <ul id="nav-story-the-rest" style="margin-block:1.5rem 0">
+            <li><a href="#news">What's new</a></li>
+            <li><a href="#feedback">Feedback</a></li>
+        </ul>
+    `,
 };
 
 export const SecondGroupInARail = {

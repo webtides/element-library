@@ -30,6 +30,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/) and this 
 - Changed: a menu stays in the viewport when its button scrolls out of it, where it left the viewport with the button before. ([#212](https://github.com/webtides/element-library/issues/212))
 - Changed: a menu at a point is placed at it again when the viewport has another size, a window that is resized or a phone that is turned. It was placed once before, and stayed where it was. ([#212](https://github.com/webtides/element-library/issues/212))
 
+### nav
+
+- Added: the `more` slot: what stands for the second group in a bar, as its last destination. "More", an `el-nav-item` that leads to those pages or opens them (`opens`). A rail and a list show the group and leave what is in the slot out, for the eye, the keyboard and assistive technology. The stylesheet decides, as it decides between a bar and a column: in an `el-app-frame` the page writes "More" once, and nothing is written onto the entry. ([#215](https://github.com/webtides/element-library/issues/215))
+
+### nav-item
+
+- Added: `opens`: an entry that opens something instead of leading to a view, "More" with the destinations that have no room in a bar. `opens="dialog"` or `opens="menu"` names what it opens. The entry is a button to assistive technology that says what it opens and whether that is open (`aria-haspopup`, `aria-expanded`), and the Enter key and the Space key press it. ([#215](https://github.com/webtides/element-library/issues/215))
+- Added: `nav-item-toggle`: what an entry that opens something fires when it is pressed, with what it opens and what the press asks for (`detail.opens`, `detail.expanded`). The page answers: it opens its `el-dialog` or its `el-menu`, and sets `expanded`, the new property that says whether what the entry opens is open. The entry opens nothing itself.
+- Added: with an `href` such an entry is a link to that address in server-rendered markup, and says nothing of what it will open: a press leads to a place of the page that lists the same destinations, before the script has run and without one. Once the element has started, the same link is the button and its address is not followed. Without an `href` the entry is a `<button>`.
+- Added: `current` on an entry that opens something marks it as the current destination is marked, while the current view is one of those it opens. It leads to no page and says `aria-current="true"`, not `page`.
+- Added: `focus()` puts the focus on the link or the button of the entry, so an `el-menu` that was opened at it gives the focus back.
+
 ## [0.5.0] - 2026-11-27
 
 ### app-frame

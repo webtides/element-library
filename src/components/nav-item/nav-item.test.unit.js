@@ -7,8 +7,15 @@ describe('Unit | NavItem', () => {
         const el = new NavItem();
     });
 
-    it('leads nowhere and is not the current destination by default', async () => {
+    it('leads nowhere, is not the current destination and opens nothing by default', async () => {
         const el = new NavItem();
-        expect(el.properties()).toEqual({ href: '', target: '', rel: 'noreferrer noopener', current: false });
+        expect(el.properties()).toEqual({
+            href: '',
+            target: '',
+            rel: 'noreferrer noopener',
+            current: false,
+            opens: '',
+            expanded: false,
+        });
     });
 });

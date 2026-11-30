@@ -2,6 +2,8 @@
 
 `nav-item` is one destination of an [`el-nav`](../nav/nav.readme.md): a link with an icon and a short text under it. The destination of the current view is marked. It is the same in a bar and in a rail.
 
+An entry can open something instead of leading to a view: "More", with the destinations that have no room in a bar. See [An entry that opens something](#an-entry-that-opens-something).
+
 ## How to use
 
 #### Install
@@ -35,18 +37,24 @@ import '@webtides/element-library/nav-item/define';
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| `href` | `string` | `''` | The address the destination leads to. |
+| `href` | `string` | `''` | The address the destination leads to. For an entry that opens something: where it leads until the element has started. |
 | `target` | `string` | `''` | Where to open the address. |
 | `rel` | `string` | `'noreferrer noopener'` | `rel` attribute for the link, written when `target` is set. |
-| `current` | `boolean` | `false` | The destination of the current view: the link gets `aria-current="page"`, a heavier text and a shape behind its icon. |
+| `current` | `boolean` | `false` | The destination of the current view: the link gets `aria-current="page"`, a heavier text and a shape behind its icon. On an entry that opens something: the current view is one of those it opens, with the same mark and `aria-current="true"`. |
+| `opens` | `'' \| 'dialog' \| 'menu'` | `''` | What a press on the entry opens. With it the entry is a button that fires `nav-item-toggle`. |
+| `expanded` | `boolean` | `false` | Whether what the entry opens is open. The page sets it. |
 
 #### Methods
 
-_None._
+| Name              | Description                                                          |
+| ----------------- | -------------------------------------------------------------------- |
+| `focus(options?)` | Puts the focus on the entry: on the link or the button inside of it. |
 
 #### Events
 
-_None._
+| Name | Detail | Description |
+| --- | --- | --- |
+| `nav-item-toggle` | `{ opens: 'dialog' \| 'menu', expanded: boolean }` | The user has pressed an entry that opens something. `expanded` is what the press asks for: `true` to open it, `false` while it is open. The page opens or closes it, and sets `expanded`. A link fires nothing. |
 
 #### Slots
 
@@ -58,13 +66,13 @@ _None._
 
 #### CSS Parts
 
-| Name    | Description                                                            |
-| ------- | ---------------------------------------------------------------------- |
-| `base`  | The entry of the list (`role="listitem"`).                             |
-| `link`  | The link: the whole destination is its target.                         |
-| `icon`  | The icon, with the shape behind it that marks the current destination. |
-| `label` | The text of the destination.                                           |
-| `badge` | The place of the badge: the corner of the icon, the end of a row.      |
+| Name | Description |
+| --- | --- |
+| `base` | The entry of the list (`role="listitem"`). |
+| `link` | The link: the whole destination is its target. A `<button>` for an entry that opens something and has no address. |
+| `icon` | The icon, with the shape behind it that marks the current destination. |
+| `label` | The text of the destination. |
+| `badge` | The place of the badge: the corner of the icon, the end of a row. |
 
 #### CSS Custom Properties
 
@@ -86,6 +94,47 @@ Where the `el-nav` shows icons alone (`labels="false"`), the text is off the scr
 
 The weight and the shape are there for a user who does not see the difference of two colours. Where the user forces colours the shape is an outline: it has a border. Without a theme the weight is what marks the destination.
 
+## An entry that opens something
+
+The destinations that have no room among the five of a phone are behind "More": a sheet from the lower edge, or a menu. Such an entry leads to no view. `opens` names what it opens, `dialog` or `menu`:
+
+```html
+<el-nav-item href="#the-rest" opens="dialog">
+    <svg slot="icon" aria-hidden="true">…</svg>
+    More
+</el-nav-item>
+
+<el-dialog label="More">…</el-dialog>
+```
+
+```js
+const more = document.querySelector('el-nav-item[opens]');
+const dialog = document.querySelector('el-dialog');
+
+more.addEventListener('nav-item-toggle', () => dialog.show());
+dialog.addEventListener('dialog-show', () => (more.expanded = true));
+dialog.addEventListener('dialog-hide', () => (more.expanded = false));
+```
+
+- **A button to assistive technology**, which says what it opens and whether that is open (`aria-haspopup`, `aria-expanded`). The Enter key and the Space key press it, as they press a button.
+- **It opens nothing itself.** A press fires `nav-item-toggle`, and the page answers: it opens its `el-dialog` or its `el-menu`. `detail.expanded` is what the press asks for, `false` while what it opens is open.
+- **The page sets `expanded`**, when what the entry opens shows and when it hides: a dialog closes with the Escape key as well, and the entry does not hear of that.
+- **With an `href` it is a link until the element has started.** A server renders a link to that address, and it says nothing of what it will open. Give it the address of a place that lists the same destinations, the footer of the page: that is where a press leads before the script has run, and without one. From then on the address is not followed.
+- **Without an `href` it is a `<button>`**, for a page that is not rendered on a server.
+- **`current="true"` marks it** while the current view is one of those it opens, as the current destination is marked. It leads to no page, so it says `aria-current="true"` and not `page`.
+- **It looks and sits as every other entry**, in a bar, a rail and a list. In the `more` slot of the `el-nav` it is the last destination of a bar, and left out of a rail and a list, which show those destinations as their second group: see the readme of [`el-nav`](../nav/nav.readme.md#more).
+- **A value of `opens` the element does not know** leaves the entry a link.
+
+A menu is opened at the entry, and closed by a press on it, with `showAt()`:
+
+```js
+account.addEventListener('nav-item-toggle', () => menu.showAt(account));
+menu.addEventListener('menu-show', () => (account.expanded = true));
+menu.addEventListener('menu-hide', () => (account.expanded = false));
+```
+
+The menu gives the focus back to the entry when it closes, and so does the dialog.
+
 ## In a bar, a rail and a list
 
 What a destination looks like is the business of the `el-nav` around it, which says so in CSS properties that are inherited:
@@ -106,6 +155,7 @@ An `el-badge` in the `badge` slot sits on the corner of the icon and takes no ro
 ## Accessibility
 
 - An entry of a list (`role="listitem"`) with a link in it. The whole destination is the target of the link.
+- An entry that opens something is a button in that entry of the list (a link with `role="button"`, or a `<button>`), with `aria-haspopup` and `aria-expanded`. Before the script has run it is the link, and says neither.
 - The focus of the keyboard shows as a ring inside of the destination.
 - On a touch screen the link is at least `--el-touch-target` wide and high. Without the token nothing changes.
 - The shape of a destination under the pointer shows only where a pointer can hover.

@@ -55,6 +55,7 @@ _None._
 | --- | --- |
 | (default) | The destinations: `el-nav-item` elements. |
 | `secondary` | A second group of destinations, below the first: the pages that have no room in a bar. Not shown in a bar. |
+| `more` | What stands for the second group in a bar, as its last destination: "More". Not shown in a rail and a list. |
 | `end` | The destinations at the lower end of a rail or a list: the settings, the account. Not shown in a bar. |
 
 #### CSS Parts
@@ -83,9 +84,9 @@ Reads `--el-color-bg` and `--el-color-fg` for its surface and its text, and `--e
 
 `layout="bar"`, and what the element is where nothing says otherwise.
 
-- **Three to five destinations.** They share the width in equal parts, however long their texts are. More than five do not fit a phone: the fifth is "More" then, and leads to a view with the rest.
+- **Three to five destinations.** They share the width in equal parts, however long their texts are. More than five do not fit a phone: the fifth is "More" then, and leads to a view with the rest or opens them: see ["More"](#more).
 - **A short text.** One word as a rule. A text that does not fit is cut with an ellipsis: it does not wrap, and the bar keeps its height.
-- The `secondary` and the `end` slot are not shown: a bar has no room for another group.
+- The `secondary` and the `end` slot are not shown: a bar has no room for another group. What is in the `more` slot is its last destination.
 
 ## The rail
 
@@ -131,6 +132,27 @@ The destinations in the `secondary` slot are a group of their own below the firs
 - **A bar** leaves the group out. A phone needs another way to those pages: a "More" destination, or a menu.
 
 The group is a list to assistive technology, with `secondary-label` as its name. The heading the eye sees is not read a second time.
+
+## "More"
+
+What a bar has in the place of the second group goes into the `more` slot: one `el-nav-item` that leads to those pages or opens them.
+
+```html
+<el-nav label="Main" secondary-label="More">
+    <el-nav-item href="/inbox" current="true"><svg slot="icon" aria-hidden="true">…</svg>Inbox</el-nav-item>
+    <el-nav-item href="/today"><svg slot="icon" aria-hidden="true">…</svg>Today</el-nav-item>
+    <el-nav-item slot="more" href="#the-rest" opens="dialog"
+        ><svg slot="icon" aria-hidden="true">…</svg>More</el-nav-item
+    >
+    <el-nav-item slot="secondary" href="/news"><svg slot="icon" aria-hidden="true">…</svg>What's new</el-nav-item>
+    <el-nav-item slot="secondary" href="/feedback"><svg slot="icon" aria-hidden="true">…</svg>Feedback</el-nav-item>
+</el-nav>
+```
+
+- **In a bar** it is the last destination, after the ones of the first group, and has its part of the width as they have.
+- **A rail and a list leave it out**: they show the group it stands for. It is not there for the eye, for the keyboard and for assistive technology.
+- **The stylesheet decides**, as it decides between a bar and a column: in an `el-app-frame` the page writes "More" once, and it is there where the frame is narrow. Nothing is written onto the entry, and that holds before any script has run.
+- **With `opens`** the entry opens a dialog or a menu of the page with those pages in it, and `current` marks it while one of them is the current view: see the readme of [`el-nav-item`](../nav-item/nav-item.readme.md#an-entry-that-opens-something). Without `opens` it is a link to a view with the rest.
 
 ## An icon alone
 
@@ -237,11 +259,12 @@ In an [`el-app-frame`](../app-frame/app-frame.readme.md) the bar lies above the 
 
 ## Server-side rendering
 
-The element and its destinations render on a server with `@webtides/element-js-ssr-renderer`. Their look is their stylesheets: the layout, what the column of a frame makes of the destinations, the second group and its heading, the mark of the current destination, the texts that are off the screen and the room for the home indicator are there before the script has run, and nothing moves when the elements take over. The script adds the tooltips.
+The element and its destinations render on a server with `@webtides/element-js-ssr-renderer`. Their look is their stylesheets: the layout, what the column of a frame makes of the destinations, the second group and its heading, "More" in a bar and not in a column, the mark of the current destination, the texts that are off the screen and the room for the home indicator are there before the script has run, and nothing moves when the elements take over. The script adds the tooltips, and makes an entry that opens something the button it is: on a server that entry is a link to its address.
 
 ## Accessibility
 
 - A navigation landmark (`<nav>`) with the name of `label`, and in it one list of links, and one more for each of the `secondary` and the `end` slot that has destinations. The list of the second group has the name of `secondary-label`.
+- What is in the `more` slot is an entry of the first list in a bar, and in no list in a rail and a list.
 - The current destination has `aria-current="page"`, and is told apart by more than its colour: see the readme of the destination.
 - A destination that shows an icon alone has its text as its name.
 - On a touch screen every destination is at least `--el-touch-target` wide and high, and so is a row of a list.

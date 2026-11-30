@@ -28,6 +28,10 @@ const style = css`
      * The mark of the current row of a list is a surface behind the whole of it, with a border.
      * A row that is not the current one has no border, and the room of one as padding: forced
      * colours would paint a border.
+     *
+     * An entry that opens something and has no address is a button. It has nothing of the control
+     * of the browser and the text of a link: no margin, no border, no surface, the font and the
+     * alignment of its place. For a link these say what holds already.
      */
     .link {
         position: relative;
@@ -37,6 +41,7 @@ const style = css`
         justify-content: var(--_el-nav-item-justify, center);
         gap: var(--_el-nav-item-gap, 0.125rem);
         box-sizing: border-box;
+        inline-size: 100%;
         block-size: 100%;
         min-block-size: var(
             --_el-nav-item-min-block-size,
@@ -46,11 +51,25 @@ const style = css`
                 var(--_el-nav-item-padding-block, var(--el-space-1, 0.25rem)) + var(--_el-nav-item-mark-width, 0px)
             )
             calc(var(--_el-nav-item-padding-inline, var(--el-space-1, 0.25rem)) + var(--_el-nav-item-mark-width, 0px));
+        margin: 0;
+        border: 0;
         border-radius: var(--_el-nav-item-radius, 0);
+        background: none;
         color: var(--el-color-fg-muted, inherit);
+        font: inherit;
         font-size: var(--_el-nav-item-font-size, var(--el-font-size-xs, 0.75rem));
         line-height: 1.2;
+        text-align: inherit;
         text-decoration: none;
+    }
+
+    /* What a browser gives a button and a link inherits. */
+    button.link {
+        appearance: none;
+        letter-spacing: inherit;
+        word-spacing: inherit;
+        text-transform: inherit;
+        cursor: pointer;
     }
 
     /* The ring is inside of the destination: a bar has the edge of the screen around it. */

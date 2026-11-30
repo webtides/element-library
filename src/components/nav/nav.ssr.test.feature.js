@@ -46,6 +46,21 @@ const item = (name, current = false, slot = '') =>
         `${icon}${name}`,
     );
 const four = `${item('Inbox', true)}${item('Today')}${item('Upcoming')}${item('Done')}`;
+/** "More": an entry that opens something, as a server renders it. With an address, or without. */
+const opener = ({ href = '#the-rest', current = false, slot = 'more', id = 'more' } = {}) =>
+    serverRender(
+        'el-nav-item',
+        itemStyle,
+        {
+            id,
+            opens: 'dialog',
+            ...(href ? { href } : {}),
+            ...(current ? { current: 'true' } : {}),
+            ...(slot ? { slot } : {}),
+        },
+        { href, opens: 'dialog', current },
+        `${icon}More`,
+    );
 const more = `${item('News', false, 'secondary')}${item('Feedback', false, 'secondary')}`;
 const serverNav = (attributes = { label: 'Main' }, children = four) =>
     serverRender(
@@ -258,6 +273,61 @@ describe('Feature | Nav | server-rendered', () => {
         expect(part(mount(serverNav()).querySelector('el-nav'), 'secondary').hidden).toBe(true);
     });
 
+    it('has an entry that opens something as a link to its address, before any element is defined', async () => {
+        const wrapper = mount(serverNav({ label: 'Main' }, `${four}${opener({ current: true })}`));
+        const link = part(wrapper.querySelector('#more'), 'link');
+        const clicks = [];
+        wrapper.addEventListener('click', (event) => clicks.push(event.defaultPrevented));
+
+        expect(customElements.get('el-nav-item')).toBeUndefined();
+        expect(link.localName).toBe('a');
+        expect(await accessibleRole(link)).toBe('link');
+        expect(await accessibleName(link)).toBe('More');
+        // It says nothing of what it will open: a press leads to its address.
+        expect(link.hasAttribute('role')).toBe(false);
+        expect(link.hasAttribute('aria-haspopup')).toBe(false);
+        expect(link.hasAttribute('aria-expanded')).toBe(false);
+        // Marked, it names no page: where it leads is not the current view.
+        expect(link.getAttribute('aria-current')).toBe('true');
+        expect(getComputedStyle(link).fontWeight).toBe('600');
+
+        link.click();
+        expect(clicks).toEqual([false]);
+        expect(location.hash).toBe('#the-rest');
+        history.replaceState(null, '', location.pathname + location.search);
+    });
+
+    it('has an entry that opens something and has no address as a button, before any element is defined', async () => {
+        const wrapper = mount(serverNav({ label: 'Main' }, `${four}${opener({ href: '' })}`));
+        const button = part(wrapper.querySelector('#more'), 'link');
+
+        expect(customElements.get('el-nav-item')).toBeUndefined();
+        expect(button.localName).toBe('button');
+        expect(button.type).toBe('button');
+        expect(await accessibleRole(button)).toBe('button');
+        expect(button.hasAttribute('aria-haspopup')).toBe(false);
+        // As large as a link beside it, and in its place.
+        expect(box(wrapper, button).slice(1)).toEqual(
+            box(wrapper, part(wrapper.querySelector('#done'), 'link')).slice(1),
+        );
+    });
+
+    it('has "More" as the last of a bar and not in a list, before any element is defined', () => {
+        const attributes = { label: 'Main', 'secondary-label': 'More' };
+        const content = `${opener()}${four}${more}`;
+        const bar = mount(serverNav(attributes, content));
+        const list = mount(serverNav({ ...attributes, layout: 'list' }, content), { width: 300, height: 500 });
+
+        expect(customElements.get('el-nav')).toBeUndefined();
+        // Five in equal parts of the 370px between the sides of the screen.
+        expect(
+            ['inbox', 'today', 'upcoming', 'done', 'more'].map((id) => box(bar, bar.querySelector(`#${id}`))[0]),
+        ).toEqual([10, 84, 158, 232, 306]);
+        expect(bar.querySelector('#news').checkVisibility()).toBe(false);
+        expect(list.querySelector('#more').checkVisibility()).toBe(false);
+        expect(list.querySelector('#news').checkVisibility()).toBe(true);
+    });
+
     it('hides the texts of destinations with an icon alone, and has no tooltip, before the script', async () => {
         const wrapper = mount(serverNav({ label: 'Main', layout: 'rail', labels: 'false' }), { height: 400 });
         const el = wrapper.querySelector('el-nav');
@@ -283,8 +353,16 @@ describe('Feature | Nav | server-rendered', () => {
             }),
             mount(serverFrameOnce(serverNav({ label: 'Main', column: 'list' }, `${four}${more}`)), { width: 1000 }),
             mount(serverFrameOnce(serverNav({ label: 'Main', column: 'list' }, `${four}${more}`))),
+            // With "More": a link that becomes a button, a button, and one a list leaves out.
+            mount(serverNav({ label: 'Main' }, `${four}${opener({ current: true })}`)),
+            mount(serverNav({ label: 'Main' }, `${four}${opener({ href: '' })}`)),
+            mount(serverNav({ label: 'Main', layout: 'list' }, `${four}${opener()}${more}`), {
+                width: 300,
+                height: 500,
+            }),
         ];
         const before = wrappers.map(look);
+        const linkBefore = part(wrappers[9].querySelector('#more'), 'link');
 
         define();
         defineNavItem();
@@ -301,6 +379,15 @@ describe('Feature | Nav | server-rendered', () => {
         // The script has brought the tooltips of the destinations with an icon alone, and no other.
         const tooltipsOf = (wrapper) =>
             wrapper.querySelector('el-nav').shadowRoot.querySelectorAll('el-tooltip').length;
-        expect(wrappers.map(tooltipsOf)).toEqual([0, 0, 0, 4, 0, 0, 0, 0, 0]);
+        expect(wrappers.map(tooltipsOf)).toEqual([0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0]);
+        // And an entry that opens something says so now. With an address it is the same element.
+        const links = wrappers.slice(9, 11).map((wrapper) => part(wrapper.querySelector('#more'), 'link'));
+        expect(links[0]).toBe(linkBefore);
+        expect(links.map((link) => link.localName)).toEqual(['a', 'button']);
+        expect(await accessibleRole(links[0])).toBe('button');
+        expect(links.map((link) => link.getAttribute('aria-haspopup'))).toEqual(['dialog', 'dialog']);
+        expect(links.map((link) => link.getAttribute('aria-expanded'))).toEqual(['false', 'false']);
+        expect(links[0].getAttribute('href')).toBe('#the-rest');
+        expect(links[0].getAttribute('aria-current')).toBe('true');
     });
 });

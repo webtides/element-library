@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+### Added
+
+- The `more` slot: what stands for the second group in a bar, as its last destination. "More", an `el-nav-item` that leads to those pages or opens them (`opens`). A rail and a list show the group and leave what is in the slot out, for the eye, the keyboard and assistive technology. The stylesheet decides, as it decides between a bar and a column: in an `el-app-frame` the page writes "More" once, and nothing is written onto the entry. ([#215](https://github.com/webtides/element-library/issues/215))
+
 ## [0.4.0] - 2026-11-27
 
 ### Added

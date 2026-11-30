@@ -599,6 +599,113 @@ describe('Feature | Nav', () => {
         });
     });
 
+    describe('what stands for the second group in a bar', () => {
+        // "More" is written first, and its slot says where it is.
+        const moreEntry = `<el-nav-item slot="more" id="more" href="#the-rest" opens="dialog">${icon}More</el-nav-item>`;
+        const hidden = `
+            <el-nav-item slot="secondary" id="news" href="#news">${icon}News</el-nav-item>
+            <el-nav-item slot="secondary" id="feedback" href="#feedback">${icon}Feedback</el-nav-item>
+        `;
+        const content = `${moreEntry}${four}${hidden}`;
+        const stops = async (el) => {
+            const reached = [];
+            el.parentElement.querySelector('.before').focus();
+            for (let i = 0; i < 8; i++) {
+                await userEvent.keyboard('{Tab}');
+                const host = activeElement()?.getRootNode().host;
+                if (!host?.matches?.('el-nav-item') || reached.includes(host.id)) break;
+                reached.push(host.id);
+            }
+            return reached;
+        };
+
+        it('is the last destination of a bar, and has its part of the width', async () => {
+            const el = await nav(content, { attributes: 'label="Main" secondary-label="More"' });
+            const ids = ['inbox', 'today', 'upcoming', 'done', 'more'];
+
+            expect(ids.map((id) => box(el, el.querySelector(`#${id}`)))).toEqual([
+                [0, 1, 80, 56],
+                [80, 1, 80, 56],
+                [160, 1, 80, 56],
+                [240, 1, 80, 56],
+                [320, 1, 80, 56],
+            ]);
+            // An entry of the same list, after the others for the keyboard and for a screen reader.
+            expect(el.querySelector('#more').assignedSlot.parentElement).toBe(part(el, 'list'));
+            expect(await stops(el)).toEqual(ids);
+            expect(await accessibleRole(part(el.querySelector('#more'), 'link'))).toBe('button');
+        });
+
+        for (const layout of ['rail', 'list']) {
+            it(`is left out in a ${layout}, which shows the group`, async () => {
+                const el = await nav(content, {
+                    attributes: `label="Main" layout="${layout}" secondary-label="More"`,
+                    width: 300,
+                    height: 500,
+                });
+                const more = el.querySelector('#more');
+
+                // Not there: for the eye, for the keyboard and for assistive technology.
+                expect(more.getBoundingClientRect().width).toBe(0);
+                expect(more.checkVisibility()).toBe(false);
+                expect(await accessibleRole(part(more, 'link'))).not.toBe('button');
+                expect(await stops(el)).toEqual(['inbox', 'today', 'upcoming', 'done', 'news', 'feedback']);
+                // The destinations it stands for are, and nothing is where it would be.
+                expect(el.querySelector('#news').checkVisibility()).toBe(true);
+                expect(box(el, el.querySelector('#news'))[1]).toBeGreaterThan(box(el, el.querySelector('#done'))[1]);
+            });
+        }
+
+        it('is in the bar of a narrow frame and not in the column of a wide one, without a script deciding', async () => {
+            const inFrame = async (width) => {
+                const wrapper = await fixture(`
+                    <div style="${theme} width: ${width}px;">
+                        <el-app-frame style="position: relative; height: 600px" narrow-navigation="bar">
+                            <main id="more-main-${width}"><p>Content</p></main>
+                            <el-nav slot="navigation" label="Main" column="list" secondary-label="More">${content}</el-nav>
+                        </el-app-frame>
+                    </div>
+                `);
+                wrappers.push(wrapper);
+                await rendered();
+                return wrapper.querySelector('el-nav');
+            };
+            const narrow = await inFrame(400);
+            const wide = await inFrame(1000);
+
+            expect(narrow.querySelector('#more').checkVisibility()).toBe(true);
+            expect(narrow.querySelector('#news').checkVisibility()).toBe(false);
+            expect(box(narrow, narrow.querySelector('#more')).slice(0, 3)).toEqual([320, 0, 80]);
+
+            expect(wide.querySelector('#more').checkVisibility()).toBe(false);
+            expect(wide.querySelector('#news').checkVisibility()).toBe(true);
+            // Nothing is written onto the element or its entry: the stylesheets decide.
+            expect(wide.hasAttribute('layout')).toBe(false);
+            expect(wide.querySelector('#more').hasAttribute('hidden')).toBe(false);
+            expect(wide.querySelector('#more').style.length).toBe(0);
+        });
+
+        it('takes a link as well: a view with the rest', async () => {
+            const link = `<el-nav-item slot="more" id="more" href="#the-rest">${icon}More</el-nav-item>`;
+            const el = await nav(`${four}${link}`);
+
+            expect(await accessibleRole(part(el.querySelector('#more'), 'link'))).toBe('link');
+            expect(box(el, el.querySelector('#more'))).toEqual([320, 1, 80, 56]);
+        });
+
+        it('passes axe in a bar and in a list', async () => {
+            const bar = await nav(content, { attributes: 'label="Main" secondary-label="More"' });
+            const list = await nav(content, {
+                attributes: 'label="Main" layout="list" secondary-label="More"',
+                width: 300,
+                height: 500,
+            });
+
+            expect((await axe.run(bar.parentElement)).violations).toEqual([]);
+            expect((await axe.run(list.parentElement)).violations).toEqual([]);
+        });
+    });
+
     describe('the group at the lower end, in a bar', () => {
         it('is left out: a bar has no room for it', async () => {
             const el = await nav(

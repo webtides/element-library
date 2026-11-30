@@ -15,6 +15,8 @@ const column = {
     // The second group, and the group at the lower end.
     'secondary-display': 'block',
     'end-display': 'flex',
+    // What stands for the second group in a bar. A column shows the group itself.
+    'more-display': 'none',
     // A destination is as high as it is, not a share of the height.
     'item-flex': 'none',
     // The line is at the side that faces the content. A region of a frame draws it itself.
@@ -217,6 +219,13 @@ const style = css`
     .list {
         display: flex;
         flex: none;
+    }
+
+    /* What stands for the second group in a bar: "More", the last of its destinations. A column
+       shows the group and leaves this out. A slot has no box of its own, and what is in a slot
+       that is not shown is not there, for the eye and for assistive technology. */
+    .more {
+        display: var(--_el-nav-more-display, contents);
     }
 
     /* The second group: the destinations that have no room in a bar, which leaves them out. In a
