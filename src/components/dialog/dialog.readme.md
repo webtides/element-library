@@ -145,6 +145,20 @@ On a touch screen (`@media (any-pointer: coarse)`) the close button is at least 
 - `Escape` is routed through the cancelable `dialog-request-close` event so it can be blocked.
 - Both shipped themes collapse the open/close transition under `prefers-reduced-motion: reduce`.
 
+## Server-side rendering
+
+The closed dialog is part of the server-rendered markup (Declarative Shadow DOM). A `<dialog>` that is not open is not shown, so nothing of it is in the page before the JavaScript has loaded. Opening needs the JavaScript: a dialog with `open` in the markup opens when its element is defined.
+
+A dialog the browser creates has no such markup: one a framework inserts after a navigation on the client, or a page without server-side rendering. Its content is in the page until its element is defined, which is when the definition has loaded where a page loads it lazily, for the first dialog it shows. Hide it until then:
+
+```css
+el-dialog:not(:defined) {
+    display: none;
+}
+```
+
+From the moment the element is defined, nothing of a closed dialog is in the page, also before its first render: the dialog has its shadow root as soon as it is connected.
+
 ## Scroll locking
 
 While a dialog is open, page scrolling is locked (ref-counted, so stacked dialogs cooperate). A dialog that is taken out of the page while it is open gives its lock back, and opens as a modal again when it is put back while `open`. Hiding the scrollbar would normally widen the page and cause a layout shift, so the dialog pads the document by the removed scrollbar's width to keep the content steady. This is a no-op on overlay-scrollbar systems (e.g. macOS), where the scrollbar takes no layout space.

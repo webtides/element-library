@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ### Fixed
 
+- What is in a closed drawer the browser creates is not in the page before the drawer has rendered, as for the dialog: the links of a menu and its "Log out" lay among those of the page for the frame between the connect and the first render, and for as long as the tab was in the background. The drawer attaches its shadow root when it connects, where it has none. ([#216](https://github.com/webtides/element-library/issues/216))
 - The drawer has no focus ring around its surface while the `<dialog>` itself has the focus, as the dialog. On a surface that lies against three edges of the screen the ring of the browser was a line in the colour of the system along the one edge that is free. ([#213](https://github.com/webtides/element-library/issues/213))
 
 ## [0.4.0] - 2026-11-27

@@ -865,6 +865,141 @@ describe('Feature | Dialog', () => {
         });
     });
 
+    describe('a dialog the browser creates', () => {
+        // One a framework inserts after a navigation on the client: it has no shadow root of a
+        // server, and element-js renders it a frame after it has connected. Until then its content
+        // lay in the page, the buttons of a closed dialog among those of the page.
+        const wrappers = [];
+        afterEach(async () => {
+            for (const wrapper of wrappers.splice(0)) {
+                await wrapper.querySelector('el-dialog, el-drawer')?.hide();
+                wrapper.remove();
+            }
+        });
+        /** As a framework inserts it: the element with what is in it, in one step. No frame has come. */
+        const created = (tag, attributes = '') => {
+            const template = document.createElement('template');
+            template.innerHTML = `
+                <div>
+                    <${tag} label="Menu" ${attributes}>
+                        <button type="button">Log out</button>
+                        <a slot="footer" href="#imprint">Imprint</a>
+                    </${tag}>
+                </div>
+            `;
+            const wrapper = template.content.firstElementChild;
+            document.body.append(wrapper);
+            wrappers.push(wrapper);
+            return wrapper.querySelector(tag);
+        };
+        const shows = (node) => node.checkVisibility() || node.getBoundingClientRect().width > 0;
+
+        for (const tag of ['el-dialog', 'el-drawer']) {
+            it(`shows nothing of what is in an ${tag} before it has rendered`, async () => {
+                const el = created(tag);
+                const button = el.querySelector('button');
+                const link = el.querySelector('a');
+
+                // The task of the insert: the element has connected, and has not rendered.
+                expect(el.shadowRoot.querySelector('dialog')).toBeNull();
+                expect(shows(button)).toBe(false);
+                expect(shows(link)).toBe(false);
+                // Not there for the keyboard either.
+                button.focus();
+                expect(document.activeElement).toBe(document.body);
+                link.focus();
+                expect(document.activeElement).toBe(document.body);
+
+                // And in every frame from there to the closed dialog.
+                for (let frame = 0; frame < 5; frame++) {
+                    await nextFrame();
+                    expect(shows(button)).toBe(false);
+                    expect(shows(link)).toBe(false);
+                }
+                expect(el.shadowRoot.querySelector('dialog')).not.toBeNull();
+
+                // The first render has filled the root: the dialog opens with what is in it.
+                await el.show();
+                expect(shows(button)).toBe(true);
+                expect(shows(link)).toBe(true);
+                expect(getComputedStyle(el.shadowRoot.querySelector('dialog')).display).not.toBe('none');
+            });
+
+            it(`opens an ${tag} that is created open, with its stylesheet`, async () => {
+                const el = created(tag, 'open="true"');
+                const button = el.querySelector('button');
+
+                // Nothing of it in the page before the dialog is there to show it.
+                expect(shows(button)).toBe(false);
+
+                await expect.poll(() => el.shadowRoot.querySelector('dialog')?.open).toBe(true);
+                await expect.poll(() => shows(button)).toBe(true);
+                expect(el.matches(':state(open)')).toBe(true);
+                // The stylesheet of the element is in the root it made itself.
+                const base = el.shadowRoot.querySelector('dialog');
+                expect(getComputedStyle(base).position).toBe('fixed');
+                expect(el.shadowRoot.adoptedStyleSheets.length).toBeGreaterThan(0);
+            });
+        }
+
+        it('has rendered once a frame has come, as an element with any other root', async () => {
+            const el = created('el-dialog');
+            await nextFrame();
+            await nextFrame();
+
+            expect(el.matches(':state(connected)')).toBe(true);
+            expect(el.shadowRoot.querySelector('[part="base"]')).not.toBeNull();
+            expect(el.shadowRoot.querySelector('[part="title"]').textContent.trim()).toBe('Menu');
+        });
+
+        it('keeps the root of a dialog that goes out of the page and comes back', async () => {
+            const el = created('el-dialog');
+            await nextFrame();
+            await nextFrame();
+            const root = el.shadowRoot;
+            const base = root.querySelector('dialog');
+
+            const parent = el.parentElement;
+            el.remove();
+            parent.append(el);
+            await nextFrame();
+            await nextFrame();
+
+            expect(el.shadowRoot).toBe(root);
+            expect(root.querySelector('dialog')).toBe(base);
+            await el.show();
+            expect(shows(el.querySelector('button'))).toBe(true);
+        });
+
+        it('leaves the root of a server-rendered dialog as it is until the dialog renders', async () => {
+            // The markup the SSR renderer writes. The parser attaches the root, with the closed
+            // dialog in it, before the element connects.
+            const source = document.createElement('el-dialog');
+            Object.assign(source, source.properties(), { label: 'Menu' });
+            const wrapper = document.createElement('div');
+            document.body.append(wrapper);
+            wrappers.push(wrapper);
+            wrapper.setHTMLUnsafe(`
+                <el-dialog label="Menu">
+                    <template shadowrootmode="open">${source.template().toString()}</template>
+                    <button type="button">Log out</button>
+                </el-dialog>
+            `);
+            const el = wrapper.querySelector('el-dialog');
+            const fromServer = el.shadowRoot.querySelector('dialog');
+
+            // The task of the insert: the element has connected, and the root is the server's.
+            expect(fromServer).not.toBeNull();
+            expect(fromServer.querySelector('slot:not([name])')).not.toBeNull();
+            expect(shows(el.querySelector('button'))).toBe(false);
+
+            await nextFrame();
+            await nextFrame();
+            await el.show();
+            expect(shows(el.querySelector('button'))).toBe(true);
+        });
+    });
+
     describe('while the dialog itself has the focus', () => {
         // The platform gives the focus to the <dialog> where nothing in it takes it, and one
         // browser does where the controls are in a slot. A dialog of text alone, opened with the

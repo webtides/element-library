@@ -335,6 +335,15 @@ Note: Tests run in a real browser (Chromium via Playwright) using Vitest's brows
 1. **Write a state, and never read it back.** `this._internals.states.add()` and `.delete()` work in every browser. In WebKit `states.has()` is `false` and the set is empty a moment after `add()`, while `:state()` still matches (measured on iOS 27: within a second). A component that has to know keeps a field of its own, as `_keyboard` in `app-frame.js`.
 2. **A test in Chromium does not see this.** It says what WebKit does in its place: `el._internals.states.has = () => false`.
 
+### When an Element Hides What Is in It
+
+A closed dialog, the entries of a menu, the text of a tooltip: the template of the element keeps them out of view, in its shadow root.
+
+1. **An element the browser creates has no shadow root until its first render.** element-js renders in the animation frame after the element has connected, and attaches the root there (webtides/element-js#203). Until then the children are plain content of the page: they have a box and take a click and the focus. In a tab in the background the frame does not come. A server-rendered element has a declarative root, and none of this.
+2. **A component that shows nothing while it is closed attaches its root when it connects**, before `super.connectedCallback()` and only where it has none (`dialog.js`, and the drawer with it). A root without a slot shows nothing, and the first render fills it. That does not fit a component that has something to show from the start, the button of a menu.
+3. **Before the element is defined no script of the library runs.** A page that loads the definitions lazily has that time for the first element of a tag. Only a rule of the page covers it (`el-dialog:not(:defined) { display: none; }`, in the readme of the dialog and the drawer).
+4. **Test it in the task of the insert.** `fixture()` waits two frames and sees nothing of this: build the element with what is in it from a `<template>`, append it, and ask before any `await`. A probe in a browser pane that is hidden does not render at all.
+
 ### When an Element Lays Out What the Page Slots Into It
 
 1. **Take nothing from the margin, the padding or the border of a slotted element.** A rule of the page wins over a `::slotted()` rule of a shadow root, whatever its specificity and its cascade layer, and a reset has such a rule for every element: `*, ::before, ::after { margin: 0; padding: 0; border: 0 solid; }` in Tailwind CSS v4. A gap or a line that hangs on those properties is gone on such a page. `margin: 0` for what is slotted is no such rule: it is what the reset says as well.

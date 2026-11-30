@@ -14,10 +14,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/) and this 
 
 ### dialog
 
+- Fixed: what is in a closed dialog the browser creates is not in the page before the dialog has rendered. A dialog a framework inserts after a navigation on the client has no shadow root of a server, and element-js gives an element its root with the first render, a frame after it has connected (and not while the tab is in the background). Until then the content lay in the page as if it were part of it: the buttons of a closed dialog had a box and took a click and the focus, and a test tool that asked right after the insert found them visible. The dialog attaches its shadow root when it connects now, where it has none: a root without a slot shows nothing of what is in the dialog, and the first render fills it. A server-rendered dialog keeps its root as it is, and a dialog that is created open opens as before. The time before the element is defined is the page's: the readme has the rule for it (`el-dialog:not(:defined)`). ([#216](https://github.com/webtides/element-library/issues/216))
 - Fixed: the dialog has no focus ring around its surface while the `<dialog>` itself has the focus. The platform gives it the focus where nothing in the dialog takes it, and one browser does where the controls are in a slot (two `el-button` in the footer of a dialog without a close button, in Safari on a phone). The browser drew its own ring around the whole surface then, in the colour of the system. The surface is no control; a control in the dialog keeps its ring, and a page that wants one around the surface writes it for the part (`::part(base):focus-visible`). ([#213](https://github.com/webtides/element-library/issues/213))
 
 ### drawer
 
+- Fixed: what is in a closed drawer the browser creates is not in the page before the drawer has rendered, as for the dialog: the links of a menu and its "Log out" lay among those of the page for the frame between the connect and the first render, and for as long as the tab was in the background. The drawer attaches its shadow root when it connects, where it has none. ([#216](https://github.com/webtides/element-library/issues/216))
 - Fixed: the drawer has no focus ring around its surface while the `<dialog>` itself has the focus, as the dialog. On a surface that lies against three edges of the screen the ring of the browser was a line in the colour of the system along the one edge that is free. ([#213](https://github.com/webtides/element-library/issues/213))
 
 ### input-field

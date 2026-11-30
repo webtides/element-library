@@ -184,13 +184,15 @@ A drawer that is taken out of the page while it is open gives its lock back, and
 
 The closed drawer is part of the server-rendered markup (Declarative Shadow DOM). A `<dialog>` that is not open is not shown, so nothing flashes before the JavaScript has loaded. Opening needs the JavaScript: a drawer with `open` in the markup opens when its element is defined.
 
-Without server-side rendering the content of a drawer is in the page until its element is defined. Hide it until then:
+A drawer the browser creates has no such markup: one a framework inserts after a navigation on the client, or a page without server-side rendering. Its content is in the page until its element is defined, which is when the definition has loaded where a page loads it lazily, for the first drawer it shows. Hide it until then:
 
 ```css
 el-drawer:not(:defined) {
     display: none;
 }
 ```
+
+From the moment the element is defined, nothing of a closed drawer is in the page, also before its first render: the drawer has its shadow root as soon as it is connected.
 
 ## Browser support
 

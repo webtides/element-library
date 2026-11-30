@@ -118,6 +118,18 @@ export default class Dialog extends TemplateElement {
         };
     }
 
+    connectedCallback() {
+        // What is in a dialog shows through the slots of its shadow root, and a closed dialog shows
+        // nothing. element-js gives an element that root with its first render, a frame after the
+        // element has connected, and not at all while the tab is in the background. Until then
+        // the content of a dialog the browser has created lay in the page as if it were part of
+        // it: the buttons of a closed dialog among those of the page, for the eye, a click and
+        // the focus. A root without a slot shows nothing of it, and the first render fills it.
+        // A dialog a server has rendered has its root already, with the closed `<dialog>` in it.
+        if (!this.shadowRoot) this.attachShadow({ mode: 'open' });
+        super.connectedCallback();
+    }
+
     connected() {
         // What is in the footer slot right now. A `slotchange` tells of every later change, but the
         // first one can be over before the listener is there: in server-rendered markup the browser
