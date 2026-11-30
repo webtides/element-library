@@ -216,6 +216,41 @@ export const InACorner = {
     `,
 };
 
+export const NoRoomOnEitherSide = {
+    name: 'With room on neither side',
+    parameters: {
+        controls: { disable: true },
+        docs: {
+            description: {
+                story: 'The button is in the middle of the view, and the menu is higher than the room below it and above it. It lies over its button and is whole in the viewport. Where the view is lower than the menu, the menu scrolls in its panel.',
+            },
+        },
+    },
+    render: () => html`
+        <div style="position:fixed;inset:50% auto auto 2rem">
+            <el-menu open="true">
+                <el-button slot="trigger" caret="true">Move to</el-button>
+                ${[
+                    'Inbox',
+                    'Drafts',
+                    'Sent',
+                    'Archive',
+                    'Invoices',
+                    'Offers',
+                    'Contracts',
+                    'Receipts',
+                    'Travel',
+                    'Taxes',
+                    'Insurance',
+                    'Family',
+                    'Newsletters',
+                    'Spam',
+                ].map((name) => html`<el-menu-item value="${name.toLowerCase()}">${name}</el-menu-item>`)}
+            </el-menu>
+        </div>
+    `,
+};
+
 export const RightToLeft = {
     name: 'In a right-to-left page',
     parameters: {

@@ -22,7 +22,8 @@ let openMenu;
  *
  * The panel is a native popover: it is in the top layer, so nothing clips it and it moves nothing
  * on the page. It is placed at the button, at the side that `placement` names, on the other side
- * without room there, and never outside of the viewport. A press beside it closes it.
+ * without room there, and over the button with room on neither side: a menu that fits into the
+ * viewport is in it as a whole. A press beside it closes it.
  *
  * Choosing an entry closes the menu and fires `menu-select`.
  *
@@ -56,8 +57,8 @@ let openMenu;
  *   has the name of its button.
  * @property {'top'|'top-start'|'top-end'|'bottom'|'bottom-start'|'bottom-end'|'left'|'left-start'|'left-end'|'right'|'right-start'|'right-end'} placement -
  *   The side of the button the menu is placed at, and with `-start` or `-end` the edge of the
- *   button it is aligned with. Without room there, the menu goes to the opposite side. Default
- *   `'bottom-start'`.
+ *   button it is aligned with. Without room there, the menu goes to the opposite side, and
+ *   with room on neither side it lies over the button. Default `'bottom-start'`.
  * @property {number} distance - The gap between the button and the menu, in pixels. Default `4`.
  */
 export default class Menu extends TemplateElement {
@@ -199,6 +200,17 @@ export default class Menu extends TemplateElement {
         this._restoreFocus = false;
         this._closedByScroll = true;
         this.open = false;
+    };
+
+    /**
+     * The viewport has another size under a menu at a point: a window that is resized, a phone
+     * that is turned. The point is where it was, and the menu is placed at it again, inside of
+     * what the viewport is now. At an element the menu follows the element, which hears this as
+     * well.
+     * @private
+     */
+    _onResize = () => {
+        this._position();
     };
 
     /**
@@ -695,12 +707,14 @@ export default class Menu extends TemplateElement {
         this._stopPositioning();
         const anchor = this._anchor();
         // A point does not move: the menu is placed at it once, and closes when what it was
-        // opened for scrolls away under it.
+        // opened for scrolls away under it. It is placed again when the viewport has another
+        // size, which can leave less room at the point than the menu needs.
         if (anchor instanceof Element) {
             this._stopAutoUpdate = followAnchor(anchor, this.$refs.panel, () => this._position());
         } else {
             this._position();
             this._listenForScroll();
+            window.addEventListener('resize', this._onResize);
         }
     }
 
@@ -722,6 +736,7 @@ export default class Menu extends TemplateElement {
     _stopPositioning() {
         this._stopAutoUpdate?.();
         this._stopAutoUpdate = undefined;
+        window.removeEventListener('resize', this._onResize);
         for (const scroller of this._scrollers ?? []) {
             scroller.removeEventListener('scroll', this._onScroll, false);
             scroller.removeEventListener('scroll', this._onScroll, true);
@@ -758,6 +773,10 @@ export default class Menu extends TemplateElement {
                     // system is.
                     placement: atPoint ? 'bottom-start' : this.placement,
                     distance: atPoint ? 0 : this.distance,
+                    // A menu with room on neither side of its button lies over the button, as
+                    // the menu of the system does: an entry outside of the viewport is one that
+                    // cannot be chosen.
+                    coverAnchor: true,
                 });
             } while (this._placeAgain && this.open);
         } finally {

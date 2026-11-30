@@ -185,8 +185,9 @@ Choosing such an entry is a choice as every other: `menu-select`, and the menu c
 
 - **In the top layer.** The panel is a native popover: an element around the menu that clips (`overflow: hidden`) does not cut it off, and no `z-index` is needed. It takes no room on the page.
 - **At its button.** `placement` names the side, `bottom-start` by default: below the button and in line with the start of it, which is the right edge in a right-to-left page. Without room at that side the menu goes to the opposite one, and it is pushed back along the edge of the viewport where it would leave it. It follows the button when the page scrolls.
+- **Whole in the viewport.** A menu with room at neither side of its button, in a low window or on a phone that lies on its side, is pushed back into the viewport and lies over its button, as the menu of the system does: an entry outside of the viewport cannot be chosen. A menu that fits into the viewport is in it as a whole, wherever its button is, and stays in it when the button scrolls out of view.
 - **As wide as its entries**, between `--el-menu-min-width` and `--el-menu-max-width`. A text that is longer wraps.
-- **A long menu scrolls** in what the browser shows.
+- **A menu that is higher than the viewport scrolls** in its panel, which is as high as what the browser shows: its first and its last entry are reached.
 - **One at a time.** A menu that opens closes another one that is open.
 - **A press beside it closes it**, when the pointer goes down. Its own button, and the element it was opened at with `showAt()`, are not beside it: they close it with their click. The panel is a popover the menu opens and closes itself (`popover="manual"`): one the platform closes would be gone when the finger of a long press is lifted.
 
@@ -238,8 +239,8 @@ menu.addEventListener('menu-select', (event) => {
 });
 ```
 
-- **`showAt({ x, y }, opener)`** opens the menu at a point of the viewport, the `clientX` and `clientY` of an event. The corner of the menu is at the point, as the menu of the system is, and the menu stays inside of the viewport.
-- **`showAt(element)`** opens it at an element, placed as at its own button (`placement`, `distance`). It follows the element when the page scrolls.
+- **`showAt({ x, y }, opener)`** opens the menu at a point of the viewport, the `clientX` and `clientY` of an event. The corner of the menu is at the point, as the menu of the system is, and the menu stays inside of the viewport: with too little room on both sides of the point it lies over it. It is placed at the point again when the viewport has another size.
+- **`showAt(element)`** opens it at an element, placed as at its own button (`placement`, `distance`), and over the element where it has room on neither side of it. It follows the element when the page scrolls.
 - **A menu at a point closes when what it was opened for scrolls away under it**: the page, or a region around the row, the list in a column of an `el-app-frame`. A point does not move with the row, and the menu would be left over another one. The focus goes back to the row without scrolling to it, so the scroll goes on. A scroll inside of a long menu leaves it open, and so does one of a region that does not move the row. A menu that was opened for nothing (`showAt({ x, y })` alone) closes for every scroll of the page beside it.
 - **The opener** is what the menu is opened for: the second argument, or the element it is placed at. It is `menu.opener` while the menu is open and `detail.opener` of `menu-select`, and it gets the focus back when the menu closes after a choice or `Escape`. A row that should get the focus back has to be able to take it (`tabindex`).
 - **A second press on the button of a row closes the menu**, with the listener above and nothing more. While the pointer is down on the element the menu is open at, the menu stays open, and the `showAt()` the page calls with the click of that press closes it. The button says `aria-expanded="false"` after. A call of `showAt()` with no press before it, from a script or for `Enter` on the button, opens the menu.

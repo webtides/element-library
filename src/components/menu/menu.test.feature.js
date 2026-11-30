@@ -1,5 +1,5 @@
-import { describe, it, expect, afterEach } from 'vite-plus/test';
-import { userEvent } from 'vite-plus/test/browser';
+import { describe, it, expect, afterEach, beforeEach } from 'vite-plus/test';
+import { page as browserPage, userEvent } from 'vite-plus/test/browser';
 import axe from 'axe-core';
 import {
     accessibleName,
@@ -1213,6 +1213,202 @@ describe('Feature | Menu', () => {
             await userEvent.keyboard('{End}');
             const last = el.querySelector('#e59').getBoundingClientRect();
             expect(last.bottom).toBeLessThanOrEqual(panel.getBoundingClientRect().bottom);
+        });
+    });
+
+    describe('a menu with room on neither side of what it is opened at', () => {
+        // A low viewport: a phone that lies on its side, a low window. The button is in the
+        // middle of it, and a menu of ten entries is higher than the room above the button and
+        // higher than the room below it.
+        const LOW = 420;
+        let size;
+        const entriesOf = (count) =>
+            Array.from({ length: count }, (_, i) => `<el-menu-item id="e${i}">Entry ${i}</el-menu-item>`).join('');
+        const inTheMiddle = async (entries = entriesOf(10), { attributes = '', left = '100px' } = {}) => {
+            const wrapper = await fixture(`
+                <div style="${theme}">
+                    <div style="position: absolute; top: ${LOW / 2 - 20}px; left: ${left}; height: 3000px;">
+                        <button id="row-more" type="button" aria-haspopup="menu" aria-label="Actions for the row">…</button>
+                        <el-menu label="Actions" ${attributes}><el-button slot="trigger">More</el-button>${entries}</el-menu>
+                    </div>
+                </div>
+            `);
+            wrappers.push(wrapper);
+            await rendered();
+            return { el: wrapper.querySelector('el-menu'), more: wrapper.querySelector('#row-more') };
+        };
+        // The three ways a menu opens, and what it is placed at.
+        const ways = {
+            'show()': ({ el }) => (el.show(), triggerOf(el)),
+            'showAt(element)': ({ el, more }) => (el.showAt(more), more),
+            'showAt({ x, y })': ({ el }) => (el.showAt({ x: 150, y: LOW / 2 }), undefined),
+        };
+        const placed = async () => {
+            await rendered();
+            await rendered();
+        };
+        const edges = (node) => {
+            const { left, top, right, bottom } = node.getBoundingClientRect();
+            return { left, top, right, bottom };
+        };
+        /** Whether all of the panel is in the viewport, and no closer to its edge than a menu comes. */
+        const expectWhole = (el) => {
+            const { left, top, right, bottom } = edges(panelOf(el));
+            expect(top).toBeGreaterThanOrEqual(8);
+            expect(left).toBeGreaterThanOrEqual(8);
+            expect(bottom).toBeLessThanOrEqual(innerHeight - 8);
+            expect(right).toBeLessThanOrEqual(innerWidth - 8);
+        };
+        /** What a pointer finds in the middle of an entry. */
+        const hitAt = (item) => {
+            const { left, top, width, height } = item.getBoundingClientRect();
+            return document.elementFromPoint(left + width / 2, top + height / 2);
+        };
+
+        beforeEach(async () => {
+            size = [innerWidth, innerHeight];
+            await browserPage.viewport(size[0], LOW);
+        });
+        afterEach(async () => {
+            window.scrollTo(0, 0);
+            await browserPage.viewport(...size);
+        });
+
+        for (const [way, open] of Object.entries(ways)) {
+            it(`is whole in the viewport after ${way}, and lies over what it was opened at`, async () => {
+                const fixtures = await inTheMiddle();
+                const { el } = fixtures;
+
+                const at = open(fixtures);
+                await placed();
+                const panel = edges(panelOf(el));
+
+                // Higher than the room on either side, and lower than the viewport.
+                expect(panel.bottom - panel.top).toBeGreaterThan(innerHeight / 2);
+                expect(panel.bottom - panel.top).toBeLessThan(innerHeight - 16);
+                expectWhole(el);
+                // Nothing of it scrolls: every entry is there to be chosen.
+                expect(panelOf(el).scrollHeight).toBeLessThanOrEqual(panelOf(el).clientHeight);
+                expect(hitAt(el.querySelector('#e0'))).toBe(el.querySelector('#e0'));
+                expect(hitAt(el.querySelector('#e9'))).toBe(el.querySelector('#e9'));
+                if (at) {
+                    const anchor = edges(at);
+                    expect(panel.top).toBeLessThan(anchor.bottom);
+                    expect(panel.bottom).toBeGreaterThan(anchor.top);
+                }
+            });
+
+            it(`scrolls a menu that is higher than the viewport after ${way}, from its first entry to its last`, async () => {
+                const fixtures = await inTheMiddle(entriesOf(40));
+                const { el } = fixtures;
+
+                open(fixtures);
+                await placed();
+                const panel = panelOf(el);
+
+                expectWhole(el);
+                expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight);
+                expect(edges(el.querySelector('#e0')).top).toBeGreaterThanOrEqual(edges(panel).top);
+                expect(hitAt(el.querySelector('#e0'))).toBe(el.querySelector('#e0'));
+
+                await userEvent.keyboard('{End}');
+                await rendered();
+
+                expect(focused()).toBe('e39');
+                expect(edges(el.querySelector('#e39')).bottom).toBeLessThanOrEqual(edges(panel).bottom);
+                expect(hitAt(el.querySelector('#e39'))).toBe(el.querySelector('#e39'));
+                expectWhole(el);
+            });
+
+            it(`is whole again after ${way} once it has more entries`, async () => {
+                const fixtures = await inTheMiddle(entriesOf(3));
+                const { el } = fixtures;
+                open(fixtures);
+                await placed();
+                expectWhole(el);
+
+                el.insertAdjacentHTML(
+                    'beforeend',
+                    Array.from(
+                        { length: 7 },
+                        (_, i) => `<el-menu-item id="e${i + 3}">Entry ${i + 3}</el-menu-item>`,
+                    ).join(''),
+                );
+                await placed();
+                await placed();
+
+                expect(edges(panelOf(el)).bottom - edges(panelOf(el)).top).toBeGreaterThan(innerHeight / 2);
+                expectWhole(el);
+            });
+
+            it(`is whole again after ${way} once the viewport is lower`, async () => {
+                await browserPage.viewport(...size);
+                const fixtures = await inTheMiddle();
+                const { el } = fixtures;
+                open(fixtures);
+                await placed();
+                expectWhole(el);
+                const before = edges(panelOf(el)).top;
+
+                await browserPage.viewport(size[0], LOW);
+                await placed();
+
+                await expect.poll(() => edges(panelOf(el)).top).toBeLessThan(before);
+                expectWhole(el);
+            });
+        }
+
+        it('is whole again once the page has scrolled, at its button and at an element', async () => {
+            for (const way of ['show()', 'showAt(element)']) {
+                const fixtures = await inTheMiddle();
+                const { el } = fixtures;
+                ways[way](fixtures);
+                await placed();
+
+                window.scrollBy(0, 60);
+                await expect.poll(() => scrollY).toBe(60);
+                await placed();
+
+                expect(el.open).toBe(true);
+                expectWhole(el);
+
+                el.hide();
+                await rendered();
+                window.scrollTo(0, 0);
+                await rendered();
+            }
+        });
+
+        it('stays in the viewport once its button has scrolled out of it', async () => {
+            const { el } = await inTheMiddle();
+            el.show();
+            await placed();
+
+            window.scrollBy(0, 1000);
+            await expect.poll(() => scrollY).toBe(1000);
+            await placed();
+
+            expect(edges(triggerOf(el)).bottom).toBeLessThan(0);
+            expect(el.open).toBe(true);
+            expectWhole(el);
+        });
+
+        it('is whole in a narrow viewport at the side of its button, where it is wider than the room at either side', async () => {
+            const wide = `<el-menu-item id="e0">An action with a name that is long enough to need its room</el-menu-item>`;
+            const { el } = await inTheMiddle(wide, {
+                attributes: 'placement="right-start"',
+                left: `${Math.round(innerWidth / 2) - 30}px`,
+            });
+
+            el.show();
+            await placed();
+            const panel = edges(panelOf(el));
+            const trigger = edges(triggerOf(el));
+
+            // Wider than the room at the left of the button and at the right of it.
+            expect(panel.right - panel.left).toBeGreaterThan(trigger.left);
+            expect(panel.right - panel.left).toBeGreaterThan(innerWidth - trigger.right);
+            expectWhole(el);
         });
     });
 

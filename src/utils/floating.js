@@ -7,6 +7,12 @@ const EDGE_PADDING = 8;
  * Places a floating element at its anchor: at the side that `placement` names, on the opposite side
  * when it has no room there, and pushed back along the edge of the viewport when it would leave it.
  *
+ * An element that is higher than the room on both sides of its anchor leaves the viewport at one
+ * end all the same: it is pushed along the edge of its anchor only, and never over it. With
+ * `coverAnchor` it is pushed back towards the anchor as well, and lies over it then. That is for a
+ * surface that has to be reached as a whole, a menu. One with an arrow points at its anchor and
+ * cannot cover it.
+ *
  * The floating element is positioned `fixed`. It gets `left` and `top` in the coordinates of the
  * viewport and `data-placement` with the side it ended up at, which is not the one asked for when
  * it had no room there. The stylesheet puts the arrow on the edge that faces the anchor by that
@@ -19,10 +25,13 @@ const EDGE_PADDING = 8;
  * @param {number} [options.distance] - The gap between the anchor and the floating element, or the
  *   tip of its arrow, in pixels.
  * @param {HTMLElement} [options.arrowElement] - The arrow of the floating element, if it has one.
+ * @param {boolean} [options.coverAnchor] - Whether the floating element may lie over its anchor
+ *   where it has room on neither side of it. It is inside of the viewport then, as long as it is
+ *   no larger than the viewport.
  * @returns {Promise<{ placement: string, gap: number }>} The side the element ended up at, and the
  *   gap between it and its anchor in pixels, the arrow included.
  */
-export async function placeAtAnchor(anchor, floating, { placement, distance = 0, arrowElement }) {
+export async function placeAtAnchor(anchor, floating, { placement, distance = 0, arrowElement, coverAnchor = false }) {
     // The arrow is a square turned by 45 degrees with its middle on the edge of the floating
     // element, so half of its diagonal sticks out.
     const arrowLength = arrowElement ? arrowElement.offsetWidth * Math.SQRT1_2 : 0;
@@ -39,7 +48,9 @@ export async function placeAtAnchor(anchor, floating, { placement, distance = 0,
         middleware: [
             offset(gap),
             flip(),
-            shift({ padding: EDGE_PADDING }),
+            // Along the edge of the anchor always. Across it, which is towards the anchor and
+            // over it, only where the element may cover its anchor.
+            shift({ padding: EDGE_PADDING, crossAxis: coverAnchor }),
             ...(arrowElement ? [arrow({ element: arrowElement, padding: EDGE_PADDING })] : []),
         ],
     });
