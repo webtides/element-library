@@ -282,10 +282,12 @@ export default class InputField extends FormField {
         if (!start.length && !end.length && !clearable) return html`${input} ${validity}`;
 
         // The button shows while there is something to clear, and has its place in the markup
-        // all the time. The mark of the validity stays beside the control.
+        // all the time. The mark of the validity stays beside the control. The row says that the
+        // field has the button: a search field has a cross of the browser as well, which the
+        // stylesheet takes away then.
         const clears = clearable && String(this.value ?? '') !== '' && !this.disabled;
         return html`
-            <div class="control">
+            <div class="control ${classMap({ 'control-clearable': clearable })}">
                 <span
                     id="${this._idOf('control-start')}"
                     class="control-content control-start"

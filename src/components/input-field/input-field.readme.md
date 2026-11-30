@@ -98,7 +98,7 @@ The field has no shadow root, so these are no slots of the platform: an element 
 A search field with a magnifying glass, a price with its currency, an address that starts with `https://`, a key with a button that copies it: the page puts an element with `slot="start"` or `slot="end"` into the field, and the field takes it into its control.
 
 ```html
-<el-input-field name="q" label="Search" clearable="true">
+<el-input-field name="q" label="Search" type="search" clearable="true">
     <svg slot="start" aria-hidden="true">…</svg>
 </el-input-field>
 
@@ -139,6 +139,7 @@ Without that file the input keeps the border of the browser, as every control do
 - It empties the value, `input-change` reports the empty value, and the focus is in the input after.
 - It is a button with a name (`clear-label`, `Clear` by default: set it for other languages), and a stop of the Tab key after the input.
 - On a touch screen it is at least `--el-touch-target` wide and high.
+- **In a search field** (`type="search"`) it is the one button that empties the field. Chromium and Safari draw a cross of their own into a search field that has a value, and with the button of the field there would be two side by side: the field takes the cross of the browser away while it is `clearable`, as its own button has a name and the size a finger needs. `Escape` empties a search field as the browser does it, with the button and without. A search field without `clearable` keeps the cross of the browser, also where it has content in its control.
 
 The fields that extend this one have both: [`el-combobox-field`](../combobox-field/combobox-field.readme.md), [`el-date-field`](../date-field/date-field.readme.md), [`el-otp-field`](../otp-field/otp-field.readme.md) and [`el-password-field`](../password-field/password-field.readme.md), which keeps its own button beside the control.
 

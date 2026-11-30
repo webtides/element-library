@@ -151,7 +151,7 @@ export const Content = {
         controls: { disable: true },
         docs: {
             description: {
-                story: 'An element of the page with `slot="start"` or `slot="end"` is taken into the control: an icon, a unit, the start of an address, a button. A click on a text or an icon puts the focus into the input, a button keeps its click. `clearable="true"` adds a button that empties the field while it has a value. With `styles/native.css`, which this Storybook loads with every theme, the border and the focus ring are around all of it.',
+                story: 'An element of the page with `slot="start"` or `slot="end"` is taken into the control: an icon, a unit, the start of an address, a button. A click on a text or an icon puts the focus into the input, a button keeps its click. `clearable="true"` adds a button that empties the field while it has a value, and it is the one button that does: the search field (`type="search"`) has no cross of the browser beside it. With `styles/native.css`, which this Storybook loads with every theme, the border and the focus ring are around all of it.',
             },
         },
     },
@@ -160,6 +160,7 @@ export const Content = {
             <el-input-field
                 name="content-search"
                 label="Search"
+                type="search"
                 clearable="true"
                 value="tea"
                 clear-label="Clear the search"

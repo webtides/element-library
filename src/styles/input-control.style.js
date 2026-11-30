@@ -5,7 +5,9 @@ const css = String.raw;
 /**
  * The control of a text field that has more in it than its input: content of the page at its
  * start and at its end (an icon, a unit, a button), and the button that clears it. `.control` is
- * the row with the input in its middle. A field renders it only while there is such content.
+ * the row with the input in its middle. A field renders it only while there is such content. A
+ * row with the button says so (`.control-clearable`), and its input has no cross of the browser
+ * beside that button, which a search field would have.
  *
  * This is the layout of that row, and the button. That the row is the control to the eye, with
  * the border, the surface and the focus ring around all of it and none on the input, is the part
@@ -63,6 +65,16 @@ export default function inputControlStyle(host = ':host') {
             font: inherit;
             line-height: 0;
             cursor: pointer;
+        }
+
+        /* A search field has a cross of the browser that empties it, where the browser draws one
+           (Chromium, Safari). With the button of the field there are two side by side that do
+           the same thing: the one of the field stays, which has a name and the size a finger
+           needs. A search field without that button keeps the cross of the browser, also where
+           it has content in its control. A rule of its own: a browser that does not know the
+           pseudo-element drops the rule it is in. */
+        ${field} .control-clearable input::-webkit-search-cancel-button {
+            display: none;
         }
 
         ${field} .control-clear:focus-visible {

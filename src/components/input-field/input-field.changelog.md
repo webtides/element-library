@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+### Fixed
+
+- A search field (`type="search"`) with `clearable` has one button that empties it. Chromium and Safari draw a cross of their own into a search field that has a value and the focus, so the control showed two crosses side by side: the one of the browser in the input, and the button of the field at the end of the control. They do the same thing, and only the button of the field has the name of `clear-label` and the size a finger needs. The row of the control says that the field has the button now (the class `control-clearable`, in server-rendered markup as well), and the input in it has no cross of the browser (`::-webkit-search-cancel-button`). A search field without `clearable` keeps the cross of the browser, also with content in its control, and `Escape` empties a search field as before. Firefox draws no cross of its own. ([#214](https://github.com/webtides/element-library/issues/214))
+
 ## [0.5.0] - 2026-11-27
 
 ### Added

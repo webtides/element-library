@@ -1,7 +1,15 @@
 import { describe, it, expect } from 'vite-plus/test';
 import { userEvent } from 'vite-plus/test/browser';
 import axe from 'axe-core';
-import { accessibleDescription, aTimeout, fixture, nextFrame, sizeOf, useTouchScreen } from '../../test-helpers.js';
+import {
+    accessibleDescription,
+    aTimeout,
+    fixture,
+    nextFrame,
+    realPointer,
+    sizeOf,
+    useTouchScreen,
+} from '../../test-helpers.js';
 import { define } from './input-field.js';
 define();
 
@@ -540,6 +548,114 @@ describe('Feature | InputField', () => {
                 expect(changes.at(-1)).toBe('');
                 expect(document.activeElement).toBe(input);
                 expect(clearOf(el).hidden).toBe(true);
+            });
+
+            describe('in a search field', () => {
+                // A search field has a cross of the browser at its end while it has a value and the
+                // focus, which empties it. No stylesheet can be asked whether it is there, so a
+                // pointer is: a press where the cross is empties the field. The cross is some
+                // pixels wide, by the platform, so the pointer tries a few places from the end of
+                // the input on.
+                const pressAtTheEndOf = async (el) => {
+                    const input = el.querySelector('input');
+                    input.focus();
+                    await frames();
+                    const { right, top, height } = input.getBoundingClientRect();
+                    const style = getComputedStyle(input);
+                    const end = right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+                    const mouse = realPointer();
+                    for (const fromEnd of [3, 5, 8, 11]) {
+                        await mouse.down(end - fromEnd, top + height / 2);
+                        await mouse.up();
+                        await frames();
+                        if (input.value === '') break;
+                    }
+                    await mouse.leave();
+                    return input.value;
+                };
+
+                it('keeps the cross of the browser without the button of the field, also with content in its control', async () => {
+                    const plain = await field('search-plain', '', 'type="search" value="tea"');
+                    const withIcon = await field('search-icon', icon, 'type="search" value="tea"');
+                    // What the pointer finds in a field that has no cross: nothing.
+                    const text = await field('search-text', '', 'value="tea"');
+
+                    expect(await pressAtTheEndOf(plain)).toBe('');
+                    expect(controlOf(withIcon)).not.toBeNull();
+                    expect(await pressAtTheEndOf(withIcon)).toBe('');
+                    expect(await pressAtTheEndOf(text)).toBe('tea');
+                });
+
+                it('has one button that empties it with `clearable`: the one of the field', async () => {
+                    const el = await field('search-clear', '', 'type="search" clearable="true" value="tea"');
+
+                    // No cross of the browser in the input.
+                    expect(await pressAtTheEndOf(el)).toBe('tea');
+                    // The button of the field is beside the input, and empties it.
+                    expect(clearOf(el).hidden).toBe(false);
+                    expect(box(el.querySelector('input')).right).toBeLessThanOrEqual(box(clearOf(el)).left);
+                    await userEvent.click(clearOf(el));
+                    await frames();
+
+                    expect(el.value).toBe('');
+                    expect(el.querySelector('input').value).toBe('');
+                });
+
+                it('has the cross of the browser again once it is no longer `clearable`', async () => {
+                    const el = await field('search-toggle', icon, 'type="search" clearable="true" value="tea"');
+                    expect(await pressAtTheEndOf(el)).toBe('tea');
+
+                    el.clearable = false;
+                    await frames();
+
+                    expect(await pressAtTheEndOf(el)).toBe('');
+                });
+
+                it('says in server-rendered markup that the field has the button', async () => {
+                    const withButton = document.createElement('div');
+                    withButton.setHTMLUnsafe(
+                        serverField('search-ssr', '', 'type="search" clearable="true" value="tea"', {
+                            type: 'search',
+                            clearable: true,
+                            value: 'tea',
+                        }),
+                    );
+                    const without = document.createElement('div');
+                    without.setHTMLUnsafe(
+                        serverField('search-ssr-icon', icon, 'type="search" value="tea"', {
+                            type: 'search',
+                            value: 'tea',
+                        }),
+                    );
+
+                    expect(withButton.querySelector('.control').classList.contains('control-clearable')).toBe(true);
+                    expect(without.querySelector('.control').classList.contains('control-clearable')).toBe(false);
+                });
+
+                for (const [what, attributes] of [
+                    ['with the button of the field', 'clearable="true"'],
+                    ['without it', ''],
+                ]) {
+                    it(`is emptied by Escape as the browser does it, ${what}`, async () => {
+                        const el = await field(
+                            `search-escape-${attributes.length}`,
+                            '',
+                            `type="search" value="tea" ${attributes}`,
+                        );
+                        const input = el.querySelector('input');
+                        const changes = [];
+                        el.addEventListener('input-change', (event) => changes.push(event.detail));
+
+                        input.focus();
+                        await userEvent.keyboard('{Escape}');
+                        await frames();
+
+                        expect(input.value).toBe('');
+                        expect(el.value).toBe('');
+                        expect(changes).toEqual(['']);
+                        expect(document.activeElement).toBe(input);
+                    });
+                }
             });
 
             it('shows for a value the page has given the field, and is a button with a name the page can set', async () => {
