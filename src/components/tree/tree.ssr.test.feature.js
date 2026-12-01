@@ -39,7 +39,9 @@ function serverRender() {
             `<span slot="end">12</span>
              ${item(
                  { id: 'work', label: 'Work', href: '#work', open: 'true' },
-                 item({ id: 'invoices', label: 'Invoices', href: '#invoices', current: 'true' }),
+                 `<button slot="action" id="work-more" type="button" aria-label="Actions for Work"
+                      style="display:block;width:32px;height:32px;margin:0;padding:0;border:0"></button>
+                  ${item({ id: 'invoices', label: 'Invoices', href: '#invoices', current: 'true' })}`,
              )}
              ${item({ id: 'private', label: 'Private', href: '#private' }, item({ id: 'family', label: 'Family', href: '#family' }))}`,
         )}
@@ -78,7 +80,10 @@ function look(el) {
         return {
             id: node.id,
             host: box(node),
-            parts: ['row', 'toggle', 'start', 'label', 'end', 'children'].map((name) => box(part(node, name))),
+            parts: ['row', 'toggle', 'start', 'label', 'end', 'action', 'children'].map((name) =>
+                box(part(node, name)),
+            ),
+            control: box(node.querySelector(':scope > [slot="action"]')),
             paint: [backgroundColor, color, getComputedStyle(part(node, 'label')).fontWeight],
             bar: getComputedStyle(row, '::before').content,
             chevron:
@@ -130,6 +135,29 @@ describe('Feature | Tree | server-rendered', () => {
         await userEvent.click(drafts, { position: { x: box.width - 5, y: box.height / 2 } });
         expect(location.hash).toBe('#drafts');
         history.replaceState(null, '', location.pathname + location.search);
+    });
+
+    it('has the control of an entry at the end of its row and on top of its link before the elements are defined', async () => {
+        const el = mount(serverRender());
+        const work = entry(el, 'work');
+        work.scrollIntoView({ block: 'center' });
+        const control = el.querySelector('#work-more');
+        const row = part(work, 'row').getBoundingClientRect();
+        const at = control.getBoundingClientRect();
+        history.replaceState(null, '', location.pathname + location.search);
+        let pressed = 0;
+        control.addEventListener('click', () => pressed++);
+
+        expect(customElements.get('el-tree-item')).toBeUndefined();
+        expect(Math.round(row.right - at.right)).toBe(8);
+        expect([Math.round(at.width), Math.round(at.height), Math.round(row.height)]).toEqual([32, 32, 32]);
+        // An entry without a control has no place for one.
+        expect(getComputedStyle(part(work, 'action')).display).not.toBe('none');
+        expect(getComputedStyle(part(entry(el, 'drafts'), 'action')).display).toBe('none');
+
+        await userEvent.click(control);
+        expect(pressed).toBe(1);
+        expect(location.hash).toBe('');
     });
 
     it('looks the same before and after the elements take over', async () => {

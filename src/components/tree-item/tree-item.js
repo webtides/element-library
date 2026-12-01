@@ -5,11 +5,16 @@ import Events from './tree-item.events.js';
 
 /**
  * One entry of an `el-tree`, and the entries below it. It has the parts of a row of a list: an
- * icon at the start, its name, a count at the end. With `href` the name is a link, and the whole
- * row is its target. An entry with entries below it has a button that opens and closes them; its
- * state is the `open` attribute, which the page can render.
+ * icon at the start, its name, a count at the end, and a control of its own after that. With
+ * `href` the name is a link, and the whole row is its target. An entry with entries below it has a
+ * button that opens and closes them; its state is the `open` attribute, which the page can render.
  *
  * The entries below it are the `el-tree-item` elements the page writes into it.
+ *
+ * What is slotted into `action` is a control of the entry: a button, the button of a menu with
+ * what can be done with the entry. It lies on top of the link and is a target of its own, and it
+ * is the control of the page: its keys are its own, and the arrow keys of the tree move from the
+ * link and the button of an entry.
  *
  * @element el-tree-item
  *
@@ -23,15 +28,18 @@ import Events from './tree-item.events.js';
  * @slot start - What stands in front of the name: an icon.
  * @slot end - What stands at the end of the row: a count. In an entry that is a link it is part
  *   of the target of the link.
+ * @slot action - A control at the very end of the row: a button, the button of a menu. It lies on
+ *   top of the link of the entry and is a target of its own.
  *
  * @csspart base - The entry: an item of the list it is in.
- * @csspart row - The row of the entry: its button, its start, its name and its end.
+ * @csspart row - The row of the entry: its button, its start, its name, its end and its control.
  * @csspart toggle - The button that opens and closes the entries below, present only with such
  *   entries.
  * @csspart start - The region of the `start` slot.
  * @csspart label - The name: an `<a>` with `href`; without, a `<button>` that opens and closes
  *   the entry when it has entries below it, and a `<span>` when it has none.
  * @csspart end - The region of the `end` slot.
+ * @csspart action - The region of the `action` slot.
  * @csspart children - The list of the entries below (`role="list"`).
  *
  * @cssproperty --el-tree-indent - How far the entries below stand in from this one. Unset, it is
@@ -230,6 +238,9 @@ export default class TreeItem extends TemplateElement {
                     ></span>
                     ${this.labelTemplate(hasItems)}
                     <span part="end" class="end" ?hidden="${!hasSlotted(this, 'end')}"><slot name="end"></slot></span>
+                    <span part="action" class="action" ?hidden="${!hasSlotted(this, 'action')}"
+                        ><slot name="action"></slot
+                    ></span>
                 </div>
                 <div part="children" id="children" class="children" role="list" ?hidden="${!hasItems}">
                     <slot></slot>

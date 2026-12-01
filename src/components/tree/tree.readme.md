@@ -99,13 +99,15 @@ Every link and every button of a branch is a stop of the Tab key, as on any page
 
 In a text that runs from right to left, the left arrow opens and goes in, and the right arrow closes and goes out.
 
+A control at the end of an entry (the `action` slot of [`el-tree-item`](../tree-item/tree-item.readme.md#a-control-of-the-entry)) is a stop of the Tab key after the link of its entry. The arrow keys move from entry to entry and pass it. While the focus is on the control its keys are its own, and the tree takes none of them: the button of an `el-menu` opens its menu with the down and the up arrow, and the arrow keys of the open menu move in the menu.
+
 ## Accessibility
 
 - The tree has `role="list"`, every entry `role="listitem"`, and the entries below an entry are a list of their own: a screen reader says how many entries a level has.
 - `label` names the tree. A tree that is the navigation of a page belongs into a `<nav>` of the page, which carries the name then.
 - The entry of the page the user is on has `aria-current="page"`, see [`el-tree-item`](../tree-item/tree-item.readme.md#the-current-entry).
 - The button of a branch is named by the name of its entry and says whether the branch is open.
-- On a touch screen (`@media (any-pointer: coarse)`) a row is at least `--el-touch-target` high, and the button of a branch is that wide and high.
+- On a touch screen (`@media (any-pointer: coarse)`) a row is at least `--el-touch-target` high, and the button of a branch and a control at the end of an entry are that wide and high.
 
 ## Server-side rendering
 

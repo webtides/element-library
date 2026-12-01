@@ -30,17 +30,18 @@ const style = css`
        row reaches from edge to edge, and what stands in the row is moved in. */
     .row {
         --_el-tree-row-padding: var(--el-space-2, 0.5rem);
+        --_el-tree-row-padding-block: var(--el-space-1, 0.25rem);
         --_el-tree-toggle-size: 1.5rem;
 
         display: flex;
         align-items: center;
         gap: var(--el-space-1, 0.25rem);
-        /* The link of an entry is as large as this box, and the button that opens the entry lies
-           on top of it. Both stay inside of the row. */
+        /* The link of an entry is as large as this box, and the button that opens the entry and
+           the control at its end lie on top of it. All of them stay inside of the row. */
         position: relative;
         isolation: isolate;
         min-width: 0;
-        padding-block: var(--el-space-1, 0.25rem);
+        padding-block: var(--_el-tree-row-padding-block);
         padding-inline: calc(var(--_el-tree-row-padding) + var(--_el-tree-indent)) var(--_el-tree-row-padding);
         border-radius: var(--el-radius-md, 0);
         color: var(--el-color-fg, inherit);
@@ -144,11 +145,30 @@ const style = css`
         font-size: var(--el-font-size-sm, 0.875em);
     }
 
+    /* ── A control of the entry ───────────────────────────────────────────── */
+
+    /* At the very end of the row, and on top of its link: a button, the button of a menu. It is a
+       target of its own, and it keeps its size beside a long name, which gives way.
+
+       The room above and below what stands in a row is the room of the control as well: one that
+       is as high as the row does not make the row higher, so a tree with a control in some of its
+       entries has rows of one height. The room is a margin of this part, not of what the page
+       slots in: a rule of the page wins over a ::slotted rule, and a reset would take it. */
+    .action {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        gap: var(--el-space-1, 0.25rem);
+        position: relative;
+        z-index: 1;
+        margin-block: calc(-1 * var(--_el-tree-row-padding-block));
+    }
+
     /* ── A row that leads somewhere, or opens ─────────────────────────────── */
 
     /* The target of the link, and of a name that is a button, is the whole row: the box of the
        row, drawn by the name. It lies on the start and the end, and under the button of a branch
-       that is a link. */
+       that is a link and under the control at the very end. */
     a.label::after,
     button.label::after {
         content: '';
@@ -219,6 +239,13 @@ const style = css`
         .toggle {
             min-width: var(--el-touch-target, var(--_el-tree-toggle-size));
             min-height: var(--el-touch-target, var(--_el-tree-toggle-size));
+        }
+
+        /* The control at the end is a target of that size as well, whatever the page slots in: a
+           least size is what a reset of the page leaves alone. */
+        ::slotted([slot='action']) {
+            min-width: var(--el-touch-target, auto);
+            min-height: var(--el-touch-target, auto);
         }
     }
 `;

@@ -9,11 +9,18 @@ import {
     sizeOf,
     useForcedColors,
     useTouchScreen,
+    withAndWithoutPageReset,
 } from '../../test-helpers.js';
 import { define } from './tree.js';
 import { define as defineItem } from '../tree-item/tree-item.js';
+import { define as defineButton } from '../button/button.js';
+import { define as defineMenu } from '../menu/menu.js';
+import { define as defineMenuItem } from '../menu-item/menu-item.js';
 define();
 defineItem();
+defineButton();
+defineMenu();
+defineMenuItem();
 
 const part = (el, name) => el.shadowRoot.querySelector(`[part~="${name}"]`);
 const tokens = `
@@ -75,6 +82,35 @@ const focused = () => {
     if (!inner) return host?.className || host?.id;
     return inner.matches('[part~="toggle"]') ? `${host.id}:toggle` : host.id;
 };
+
+// A control of an entry: a button of the page with a size of its own, which a reset of the page
+// leaves as it is.
+const more = (id, size = 32) => `
+    <button slot="action" id="${id}" type="button" aria-label="Actions"
+        style="display:block;box-sizing:border-box;width:${size}px;height:${size}px;margin:0;padding:0;border:0"></button>
+`;
+// Inbox (a link, open): Work (a link, closed): Travel. Library (no address, open): Note (a name
+// alone). Drafts (a link, no control).
+const controls = `
+    <el-tree label="Folders">
+        <el-tree-item id="inbox" label="Inbox" href="#inbox" open="true">
+            <span slot="end">12</span>
+            ${more('inbox-more')}
+            <el-tree-item id="work" label="Work" href="#work">
+                ${more('work-more')}
+                <el-tree-item id="travel" label="Travel" href="#travel"></el-tree-item>
+            </el-tree-item>
+        </el-tree-item>
+        <el-tree-item id="library" label="Library" open="true">
+            ${more('library-more')}
+            <el-tree-item id="note" label="Note">${more('note-more')}</el-tree-item>
+        </el-tree-item>
+        <el-tree-item id="drafts" label="Drafts" href="#drafts"></el-tree-item>
+    </el-tree>
+`;
+const control = (el, id) => el.querySelector(`#${id}-more`);
+const box = (node) => node.getBoundingClientRect();
+const noAddress = () => history.replaceState(null, '', location.pathname + location.search);
 
 describe('Feature | Tree', () => {
     it('can connect without errors', async () => {
@@ -585,6 +621,311 @@ describe('Feature | Tree', () => {
         });
     });
 
+    describe('a control at the end of an entry', () => {
+        const press = async (key) => {
+            await userEvent.keyboard(key);
+            await nextFrame();
+            await nextFrame();
+        };
+
+        it('stands at the very end of the row, after the name and the count, in every kind of entry', async () => {
+            const el = await placed(controls);
+
+            const count = box(item(el, 'inbox').querySelector('[slot="end"]'));
+            expect(Math.round(box(control(el, 'inbox')).left - count.right)).toBe(4);
+            // A link, a link with entries below, a name that opens the entry, and a name alone.
+            for (const id of ['inbox', 'work', 'library', 'note']) {
+                const line = box(row(el, id));
+                const at = box(control(el, id));
+                expect(box(label(el, id)).right, id).toBeLessThanOrEqual(at.left);
+                expect(Math.round(line.right - at.right), id).toBe(8);
+                expect(Math.round(at.top + at.height / 2 - (line.top + line.height / 2)), id).toBe(0);
+            }
+        });
+
+        it('stands at the other end in a text that runs from right to left', async () => {
+            const el = await placed(
+                controls.replace('<el-tree label="Folders">', '<el-tree label="Folders" dir="rtl">'),
+            );
+
+            expect(Math.round(box(control(el, 'inbox')).left - box(row(el, 'inbox')).left)).toBe(8);
+            expect(box(control(el, 'inbox')).right).toBeLessThanOrEqual(box(label(el, 'inbox')).left);
+        });
+
+        it('takes no room while nothing is slotted into it, and has its place when a control comes', async () => {
+            const el = await placed(controls);
+            const drafts = item(el, 'drafts');
+            const nameEnd = () => Math.round(box(row(el, 'drafts')).right - box(label(el, 'drafts')).right);
+
+            expect(getComputedStyle(part(drafts, 'action')).display).toBe('none');
+            expect(nameEnd()).toBe(8);
+
+            drafts.insertAdjacentHTML('beforeend', more('drafts-more'));
+            await rendered();
+            expect(getComputedStyle(part(drafts, 'action')).display).not.toBe('none');
+            expect(Math.round(box(row(el, 'drafts')).right - box(control(el, 'drafts')).right)).toBe(8);
+            expect(nameEnd()).toBe(8 + 32 + 4);
+
+            control(el, 'drafts').remove();
+            await rendered();
+            expect(getComputedStyle(part(drafts, 'action')).display).toBe('none');
+        });
+
+        it('does not make the row higher while it is no higher than the row', async () => {
+            const el = await placed(controls);
+
+            // A line of 24px and 4px above and below it: the control lies in that room as well.
+            expect(sizeOf(row(el, 'drafts')).height).toBe(32);
+            for (const id of ['inbox', 'work', 'library', 'note']) expect(sizeOf(row(el, id)).height, id).toBe(32);
+        });
+
+        it('makes the row as high as it is when it is higher', async () => {
+            const el = await placed(`
+                <el-tree>
+                    <el-tree-item id="inbox" label="Inbox" href="#inbox">${more('inbox-more', 40)}</el-tree-item>
+                </el-tree>
+            `);
+
+            expect(sizeOf(row(el, 'inbox')).height).toBe(40);
+            expect(Math.round(box(control(el, 'inbox')).top - box(row(el, 'inbox')).top)).toBe(0);
+        });
+
+        it('keeps its size and its place beside a long name and a count: the name gives way', async () => {
+            const el = await placed(`
+                <el-tree>
+                    <el-tree-item id="long" label="averyveryverylongnamewithoutaspacethatauserhastypedintoafieldandmore" href="#long" open="true">
+                        <span slot="end">128</span>
+                        ${more('long-more')}
+                        <el-tree-item id="deep" label="A folder with a name that is longer than the tree is wide, by far">
+                            ${more('deep-more')}
+                        </el-tree-item>
+                    </el-tree-item>
+                </el-tree>
+            `);
+
+            for (const id of ['long', 'deep']) {
+                const line = box(row(el, id));
+                const at = box(control(el, id));
+                expect(sizeOf(control(el, id)), id).toEqual({ width: 32, height: 32 });
+                expect(Math.round(line.right - at.right), id).toBe(8);
+                expect(Math.round(at.top + at.height / 2 - (line.top + line.height / 2)), id).toBe(0);
+                expect(sizeOf(label(el, id)).height, id).toBeGreaterThan(24);
+                expect(row(el, id).scrollWidth, id).toBe(300);
+            }
+            expect(sizeOf(el).width).toBe(300);
+            expect(el.parentElement.scrollWidth).toBe(300);
+        });
+
+        it('is a target of its own: a press on it is no press on the entry', async () => {
+            const el = await placed(controls);
+            noAddress();
+            const pressed = [];
+            el.addEventListener('click', (event) => pressed.push(event.target.id));
+
+            // The browser presses what is on top at the middle of the control.
+            for (const id of ['inbox', 'work', 'library', 'note']) await userEvent.click(control(el, id));
+
+            expect(pressed).toEqual(['inbox-more', 'work-more', 'library-more', 'note-more']);
+            expect(location.hash).toBe('');
+            expect(item(el, 'work').open).toBe(false);
+            expect(item(el, 'library').open).toBe(true);
+        });
+
+        it('leaves the rest of the row to the entry', async () => {
+            const el = await placed(controls);
+            noAddress();
+            // The count is part of the target of the link, the room beside the control as well.
+            const inbox = box(row(el, 'inbox'));
+            const count = box(item(el, 'inbox').querySelector('[slot="end"]'));
+            await userEvent.click(item(el, 'inbox'), {
+                position: { x: count.left + count.width / 2 - inbox.left, y: inbox.height / 2 },
+            });
+            expect(location.hash).toBe('#inbox');
+            noAddress();
+            await userEvent.click(item(el, 'inbox'), { position: { x: inbox.width - 4, y: inbox.height / 2 } });
+            expect(location.hash).toBe('#inbox');
+            noAddress();
+
+            // And the row of a name that opens the entry, beside its control.
+            const library = box(row(el, 'library'));
+            await userEvent.click(item(el, 'library'), { position: { x: library.width - 4, y: library.height / 2 } });
+            expect(item(el, 'library').open).toBe(false);
+        });
+
+        it('is a stop of the Tab key after the link of its entry', async () => {
+            const el = await placed(controls);
+            el.parentElement.querySelector('.before').focus();
+
+            const seen = [];
+            for (let step = 0; step < 11; step++) {
+                await userEvent.tab();
+                seen.push(focused());
+            }
+            expect(seen).toEqual([
+                'inbox:toggle',
+                'inbox',
+                'inbox-more',
+                'work:toggle',
+                'work',
+                'work-more',
+                'library',
+                'library-more',
+                'note-more',
+                'drafts',
+                'after',
+            ]);
+        });
+
+        it('is pressed with the Enter key and the Space key, and the entry is not', async () => {
+            const el = await placed(controls);
+            noAddress();
+            const pressed = [];
+            el.addEventListener('click', (event) => pressed.push(event.target.id));
+
+            control(el, 'inbox').focus();
+            await press('{Enter}');
+            await press(' ');
+            control(el, 'library').focus();
+            await press('{Enter}');
+
+            expect(pressed).toEqual(['inbox-more', 'inbox-more', 'library-more']);
+            expect(location.hash).toBe('');
+            expect(item(el, 'library').open).toBe(true);
+        });
+
+        it('is passed by the arrow keys of the tree, which move from entry to entry', async () => {
+            const el = await placed(controls);
+            label(el, 'inbox').focus();
+
+            const seen = [];
+            for (const key of ['{ArrowDown}', '{ArrowDown}', '{ArrowDown}', '{ArrowUp}', '{End}', '{Home}']) {
+                await press(key);
+                seen.push(focused());
+            }
+            // "Note" is a name alone: the keys pass it, with or without a control.
+            expect(seen).toEqual(['work', 'library', 'drafts', 'library', 'drafts', 'inbox']);
+        });
+
+        it('has its keys to itself while the focus is on it: the tree takes none of them', async () => {
+            const el = await placed(controls);
+            control(el, 'library').focus();
+            const taken = [];
+            el.addEventListener('keydown', (event) =>
+                queueMicrotask(() => taken.push([event.key, event.defaultPrevented])),
+            );
+
+            for (const key of ['{ArrowDown}', '{ArrowUp}', '{ArrowLeft}', '{ArrowRight}', '{Home}', '{End}']) {
+                await press(key);
+                expect(focused(), key).toBe('library-more');
+            }
+            expect(taken.every(([, prevented]) => !prevented)).toBe(true);
+            expect(taken).toHaveLength(6);
+            expect(item(el, 'library').open).toBe(true);
+        });
+
+        it('takes the button of a menu: the arrow keys open it there, and the keys of the open menu are its own', async () => {
+            const el = await placed(`
+                <el-tree label="Folders">
+                    <el-tree-item id="inbox" label="Inbox" href="#inbox" open="true">
+                        <el-menu slot="action" id="inbox-menu" label="Inbox">
+                            <el-button slot="trigger" id="inbox-button" size="small" appearance="plain" aria-label="Actions for Inbox">…</el-button>
+                            <el-menu-item id="rename" value="rename">Rename</el-menu-item>
+                            <el-menu-item id="delete" value="delete">Delete</el-menu-item>
+                        </el-menu>
+                        <el-tree-item id="work" label="Work" href="#work"></el-tree-item>
+                    </el-tree-item>
+                    <el-tree-item id="drafts" label="Drafts" href="#drafts"></el-tree-item>
+                </el-tree>
+            `);
+            const menu = el.querySelector('#inbox-menu');
+            const chosen = [];
+            menu.addEventListener('menu-select', (event) => chosen.push(event.detail.value));
+
+            label(el, 'inbox').focus();
+            await userEvent.tab();
+            expect(focused()).toBe('inbox-button');
+
+            await press('{ArrowDown}');
+            expect(menu.open).toBe(true);
+            await expect.poll(focused).toBe('rename');
+            // The keys of the tree are not heard in the menu: the branch stays open, the focus in it.
+            await press('{ArrowLeft}');
+            expect(item(el, 'inbox').open).toBe(true);
+            expect(focused()).toBe('rename');
+            await press('{ArrowDown}');
+            expect(focused()).toBe('delete');
+
+            await press('{Escape}');
+            expect(menu.open).toBe(false);
+            await expect.poll(focused).toBe('inbox-button');
+
+            // Back on the entry, the tree goes on.
+            await userEvent.tab({ shift: true });
+            expect(focused()).toBe('inbox');
+            await press('{ArrowDown}');
+            expect(focused()).toBe('work');
+
+            // And an entry of the menu is chosen with the keyboard.
+            await userEvent.tab({ shift: true });
+            expect(focused()).toBe('inbox-button');
+            await press('{Enter}');
+            await expect.poll(focused).toBe('rename');
+            await press('{Enter}');
+            expect(chosen).toEqual(['rename']);
+        });
+
+        it('has the same place and the same size on a page that takes margin and padding off every element', async () => {
+            const { plain, reset } = await withAndWithoutPageReset(async () => {
+                const el = await placed(`
+                    <el-tree label="Folders">
+                        <el-tree-item id="inbox" label="Inbox" href="#inbox" open="true">
+                            <span slot="end">12</span>
+                            ${more('inbox-more')}
+                            <el-tree-item id="work" label="A folder with a name that is longer than the tree is wide" href="#work">
+                                <el-button slot="action" id="work-more" size="small" appearance="plain" aria-label="Actions for Work">…</el-button>
+                            </el-tree-item>
+                        </el-tree-item>
+                        <el-tree-item id="drafts" label="Drafts" href="#drafts"></el-tree-item>
+                    </el-tree>
+                `);
+                const measures = {};
+                for (const id of ['inbox', 'work']) {
+                    const line = box(row(el, id));
+                    const at = box(control(el, id));
+                    measures[id] = {
+                        fromStart: Math.round(at.left - line.left),
+                        fromTop: Math.round(at.top - line.top),
+                        toEnd: Math.round(line.right - at.right),
+                        size: sizeOf(control(el, id)),
+                        row: sizeOf(row(el, id)),
+                        name: sizeOf(label(el, id)),
+                    };
+                }
+                measures.count = Math.round(
+                    box(control(el, 'inbox')).left - box(item(el, 'inbox').querySelector('[slot="end"]')).right,
+                );
+                measures.plainRow = sizeOf(row(el, 'drafts'));
+                return measures;
+            });
+
+            expect(reset).toEqual(plain);
+            expect(plain.inbox).toMatchObject({ toEnd: 8, fromTop: 0, size: { width: 32, height: 32 } });
+            expect(plain.count).toBe(4);
+            expect(plain.inbox.row.height).toBe(plain.plainRow.height);
+        });
+
+        it('has no detectable a11y violations: the control is a button beside the link, not in it', async () => {
+            const el = await placed(controls);
+
+            expect(await accessibleRole(control(el, 'inbox'))).toBe('button');
+            expect(await accessibleRole(label(el, 'inbox'))).toBe('link');
+            expect(await accessibleName(label(el, 'inbox'))).toBe('Inbox');
+            const results = await axe.run(el.parentElement);
+            expect(results.violations.map((violation) => violation.id)).toEqual([]);
+            expect(results.passes.map((pass) => pass.id)).toContain('nested-interactive');
+        });
+    });
+
     describe('on a touch screen', () => {
         useTouchScreen();
 
@@ -596,6 +937,70 @@ describe('Feature | Tree', () => {
             }
             const { width, height } = sizeOf(toggle(el, 'inbox'));
             expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+        });
+
+        it('makes the control of an entry and the entry two targets of at least --el-touch-target', async () => {
+            // Each entry with a control, and one of its kind without: a link with entries below,
+            // a link, and a name that opens the entry.
+            const el = await placed(
+                `
+                <el-tree label="Folders">
+                    <el-tree-item id="inbox" label="Inbox" href="#inbox" open="true">
+                        ${more('inbox-more', 20)}
+                        <el-tree-item id="work" label="Work" href="#work">
+                            <el-button slot="action" id="work-more" size="small" appearance="plain" aria-label="Actions for Work">…</el-button>
+                        </el-tree-item>
+                        <el-tree-item id="travel" label="Travel" href="#travel"></el-tree-item>
+                    </el-tree-item>
+                    <el-tree-item id="archive" label="Archive" href="#archive" open="true">
+                        <el-tree-item id="y2025" label="2025" href="#2025"></el-tree-item>
+                    </el-tree-item>
+                    <el-tree-item id="library" label="Library" open="true">
+                        ${more('library-more', 20)}
+                        <el-tree-item id="theming" label="Theming" href="#theming"></el-tree-item>
+                    </el-tree-item>
+                    <el-tree-item id="guides" label="Guides" open="true">
+                        <el-tree-item id="start" label="Start" href="#start"></el-tree-item>
+                    </el-tree-item>
+                </el-tree>
+            `,
+                `${tokens} --el-touch-target: 44px;`,
+            );
+            // What the browser finds at a point, through the shadow roots: only in the viewport.
+            el.scrollIntoView({ block: 'center' });
+            // A shadow root answers with an element of the page where one of those is on top.
+            const onTop = (x, y) => {
+                let node = document.elementFromPoint(x, y);
+                for (;;) {
+                    const inner = node?.shadowRoot?.elementFromPoint(x, y);
+                    if (!inner || inner === node || !node.shadowRoot.contains(inner)) return node;
+                    node = inner;
+                }
+            };
+            const isIn = (host, node) => {
+                for (let at = node; at; at = at.parentNode ?? at.host) if (at === host) return true;
+                return false;
+            };
+
+            for (const [id, plain] of [
+                ['inbox', 'archive'],
+                ['work', 'travel'],
+                ['library', 'guides'],
+            ]) {
+                const at = box(control(el, id));
+                const line = box(row(el, id));
+                expect(Math.min(at.width, at.height), id).toBeGreaterThanOrEqual(44);
+                expect(line.height, id).toBeGreaterThanOrEqual(44);
+                // The control does not make the row higher than a row without one, and lies in it.
+                expect(sizeOf(row(el, id)).height, id).toBe(sizeOf(row(el, plain)).height);
+                expect(at.top, id).toBeGreaterThanOrEqual(line.top);
+                expect(at.bottom, id).toBeLessThanOrEqual(line.bottom);
+                // Two targets: the control at its place, the entry in the rest of the row.
+                const middle = at.top + at.height / 2;
+                expect(isIn(control(el, id), onTop(at.left + at.width / 2, middle)), id).toBe(true);
+                expect(onTop(at.left - 12, middle).matches('[part~="label"]'), id).toBe(true);
+                expect(line.width - at.width, id).toBeGreaterThanOrEqual(44);
+            }
         });
     });
 });

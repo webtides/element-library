@@ -125,7 +125,7 @@ element-library/
 - **tooltip**: Text that explains its anchor, on hover and keyboard focus (the element is a native popover, placed with Floating UI)
 - **transition-classes**: CSS transition helper
 - **tree**: Entries that open and close: nested lists of links (`role="list"`, no `role="tree"`) with a button per branch, and the arrow keys of the tree view pattern from the script
-- **tree-item**: One entry of a tree and the entries below it: an icon, its name, a count; a link with `href`; `open` as an attribute the stylesheet reads
+- **tree-item**: One entry of a tree and the entries below it: an icon, its name, a count; a link with `href`; `open` as an attribute the stylesheet reads; a control of its own at the very end of the row (`action`: a button, the button of a menu), on top of the link and a target of its own, which lies in the room above and below the name (a negative margin of its part, so a row with a control is as high as one without) and is a target of the touch size on a touch screen; it is a stop of the Tab key, and the arrow keys of the tree are heard on the link and the button of an entry only, so the keys of what is slotted in are its own
 
 ### Planned Components
 

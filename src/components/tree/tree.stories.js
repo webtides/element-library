@@ -3,9 +3,15 @@ import readme from './tree.readme.md?raw';
 import { define } from './tree.js';
 import { define as defineItem } from '../tree-item/tree-item.js';
 import { define as defineBadge } from '../badge/badge.js';
+import { define as defineButton } from '../button/button.js';
+import { define as defineMenu } from '../menu/menu.js';
+import { define as defineMenuItem } from '../menu-item/menu-item.js';
 define();
 defineItem();
 defineBadge();
+defineButton();
+defineMenu();
+defineMenuItem();
 
 // A folder: a decoration in front of the name, hidden from assistive technology.
 const folder = html`
@@ -23,6 +29,25 @@ const folder = html`
     >
         <path d="M3 6a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
     </svg>
+`;
+
+// Three dots: the button of the menu of an entry. A decoration, the button has a name.
+const dots = html`
+    <svg width="1.125em" height="1.125em" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <circle cx="5" cy="12" r="1.75" />
+        <circle cx="12" cy="12" r="1.75" />
+        <circle cx="19" cy="12" r="1.75" />
+    </svg>
+`;
+
+// What can be done with an entry: a menu, and its button at the end of the row.
+const actions = (name) => html`
+    <el-menu slot="action" label="${name}">
+        <el-button slot="trigger" size="small" appearance="plain" aria-label="Actions for ${name}">${dots}</el-button>
+        <el-menu-item value="read">Mark as read</el-menu-item>
+        <el-menu-item value="rename">Rename</el-menu-item>
+        <el-menu-item value="delete" variant="danger">Delete</el-menu-item>
+    </el-menu>
 `;
 
 export default {
@@ -136,6 +161,38 @@ export const LongNames = {
             <el-tree-item label="A folder with a name that is longer than the tree is wide" href="#long" open="true">
                 <el-badge slot="end" pill="true">128</el-badge>
                 <el-tree-item label="averyveryverylongnamewithoutaspacethatauserhastyped" href="#word"></el-tree-item>
+            </el-tree-item>
+        </el-tree>
+    `,
+};
+
+export const Actions = {
+    name: 'A control at the end of an entry',
+    parameters: {
+        controls: { disable: true },
+        docs: {
+            description: {
+                story: 'What is slotted into `action` stands at the very end of the row and is a target of its own: here the button of an `el-menu` with what can be done with the entry. A press on it is no press on the link, and the name gives way to it. The Tab key reaches it after the link of its entry, and the arrow keys of the tree pass it.',
+            },
+        },
+    },
+    render: () => html`
+        <el-tree label="Folders" style="max-width:18rem">
+            <el-tree-item label="Inbox" href="#inbox" open="true">
+                ${folder}
+                <span slot="end">12</span>
+                ${actions('Inbox')}
+                <el-tree-item label="Work" href="#work">${folder}${actions('Work')}</el-tree-item>
+                <el-tree-item label="A folder with a name that is longer than the tree is wide" href="#long">
+                    ${folder}
+                    <span slot="end">128</span>
+                    ${actions('the folder with the long name')}
+                </el-tree-item>
+            </el-tree-item>
+            <el-tree-item label="Library" open="true">
+                ${actions('Library')}
+                <el-tree-item label="Guides" href="#guides">${folder}${actions('Guides')}</el-tree-item>
+                <el-tree-item label="Changelog" href="#changelog">${folder}</el-tree-item>
             </el-tree-item>
         </el-tree>
     `,
