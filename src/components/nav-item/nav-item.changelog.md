@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+## [0.6.0] - 2026-12-01
+
 ### Added
 
 - `opens`: an entry that opens something instead of leading to a view, "More" with the destinations that have no room in a bar. `opens="dialog"` or `opens="menu"` names what it opens. The entry is a button to assistive technology that says what it opens and whether that is open (`aria-haspopup`, `aria-expanded`), and the Enter key and the Space key press it. ([#215](https://github.com/webtides/element-library/issues/215))

@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+## [0.6.0] - 2026-12-01
+
 ### Fixed
 
 - What is in a closed drawer the browser creates is not in the page before the drawer has rendered, as for the dialog: the links of a menu and its "Log out" lay among those of the page for the frame between the connect and the first render, and for as long as the tab was in the background. The drawer attaches its shadow root when it connects, where it has none. ([#216](https://github.com/webtides/element-library/issues/216))
