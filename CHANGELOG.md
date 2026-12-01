@@ -12,6 +12,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/) and this 
 
 ## Unreleased
 
+## [0.6.1] - 2026-12-01
+
 ### tree-item
 
 - Added: the `action` slot, and the part of the same name: a control of the entry at the very end of its row, a button or the button of a menu with what can be done with the entry (rename it, delete it). It lies on top of the link, and of a name that opens the entry, and is a target of its own: a press on it is no press on the entry, in an entry with and without `href` and in one with entries below it. An entry without a control has no room for one, and the place comes when a control does. ([#217](https://github.com/webtides/element-library/issues/217))
